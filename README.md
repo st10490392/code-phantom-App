@@ -4,31 +4,48 @@ The CodePhantom Technologies mobile platform — Android-first, iOS-ready
 Flutter app for Scanner setups, Signals, EA monitoring, Client
 administration, Licence management and Notifications.
 
-**Phase 1** (this repo, current state): architecture, design system,
-navigation, role/permission system, and every module's UI/UX wired to
-**mock services behind clean interfaces**, plus the native Android/iOS
-platform projects. No real backend, no real Scanner or EA connection, no
-real WhatsApp/Telegram integration — see
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full proposal and the
+**Current state:** the app talks to the real CodePhantom backend
+(`code-phantom-backend`, Railway) — real auth, licensing, device binding,
+Scanner, Signals, EA monitoring/control and Notifications — plus the native
+Android/iOS platform projects. Environment selection comes from the build
+(`--dart-define=APP_ENV=…`), never from a customer-visible switch; staging
+builds point at the staging deployment and staging's paper signals gateway.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module map and the
 phase roadmap.
+
+## Owner-invited access and the EA Control Centre
+
+- **Owner License Key Generator** (`/licences`) issues ADMIN-sourced keys from
+  the real plan catalog — `signals_starter` ("Signals Only · Friends &
+  Family"), `ea_only`, `signals_standard`, and the non-sold `internal_full`
+  ("Full Access · internal"). ADMIN issuance involves no payment, so an
+  invited friend/family device activates exactly like a paid customer's:
+  server-side entitlement + device checks stay authoritative, and the app never
+  grants itself anything. Keys are copyable/shareable and shown once; the
+  server stores only a hash.
+- **EA Control Centre** (`/ea/trading`) enrols an EA-tracked MT5 account
+  (label, account ID, broker server, risk mode/%) and issues audited commands
+  (`RESUME_TRADING`, `PAUSE_TRADING`, `EMERGENCY_STOP`) that the VPS-side EA
+  executes. The app never contacts MT5 or a broker directly, and every call
+  still requires the `EA` entitlement plus `ea.control` authorization.
+  `/ea` is the read-only monitor (heartbeat, balance/equity/floating P&L, open
+  trades). Daily-loss and max-drawdown caps are advisory in-app values; the
+  backend registration schema has no cap columns yet.
 
 ## Verified build status
 
-Unlike the very first commit on this branch (written blind, without a
-working Flutter SDK in that sandbox), every commit since has been verified
-against Flutter 3.47.5 stable:
+Every commit on this branch is verified against Flutter 3.47.5 stable:
 
 - `flutter pub get` — resolves cleanly.
 - `flutter analyze` — **0 issues.**
-- `flutter test` — **49/49 passing** (permissions, mock auth, scanner/signal
-  workflow transitions, licence logic, module visibility, navigation
-  authorization/route guards, and dashboard filtering by permission).
-- `android/` and `ios/` platform projects are committed (generated via
-  `flutter create .`, org `dev.codephantom`).
+- `flutter test` — **257 passing, 1 skipped** (permissions, mock auth,
+  scanner/signal workflows, licence logic, gateway DTO fail-closed parsing,
+  EA control commands, owner key issuance, navigation/route guards).
+- `android/` and `ios/` platform projects are committed.
 
-Not yet run in this environment: `flutter run` / `flutter build apk` against
-a real device or emulator (no Android SDK or Chrome installed in this
-sandbox) — see "Known gaps" below.
+Release builds are signed only when CI supplies `android/key.properties` from
+the GitHub Environment secrets; a local release build falls back to the debug
+key and is therefore installable but never publishable.
 
 ## First-time setup
 

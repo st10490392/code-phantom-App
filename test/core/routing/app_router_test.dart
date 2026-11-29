@@ -226,6 +226,13 @@ void main() {
         await settle(tester);
         expect(locationOf(router), path, reason: 'OWNER must not be redirected away from $path');
       }
+      expect(find.text('EA Monitor'), findsOneWidget,
+          reason: '/ea renders the EA monitor, not a redirect placeholder',);
+
+      router.go('/ea/trading');
+      await settle(tester);
+      expect(locationOf(router), '/ea/trading');
+      expect(find.text('EA Control Centre'), findsOneWidget);
     });
   });
 

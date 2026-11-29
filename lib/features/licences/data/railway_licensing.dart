@@ -89,6 +89,8 @@ class RailwayLicensing {
     await store.write('device.$user', device);
   }
 
+  /// Single-key convenience wrapper used by the licence screens; batch
+  /// issuance with expiry/device limits goes through `issueKeys`.
   Future<String> issue(String plan) async {
     final response = await api.post(
       '/admin/platform/licences/keys',
@@ -99,5 +101,61 @@ class RailwayLicensing {
       throw const ServerException('Missing issuance confirmation.');
     }
     return key;
+  }
+
+  /// Owner-only catalog rows (`GET /admin/platform/plans`), including the
+  /// non-sold `internal_full` plan — issuance needs a real catalog code, and
+  /// ADMIN-sourced keys of a custom plan cost the recipient nothing.
+  Future<List<Map<String, dynamic>>> planCatalog() async {
+    final response = await api.get('/admin/platform/plans');
+    return (response['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<List<String>> issueKeys({
+    required String planCode,
+    required int count,
+    required int deviceLimit,
+    required String expiresAt,
+    String? batchRef,
+  }) async {
+    final response = await api.post('/admin/platform/licences/keys', body: {
+      'plan_code': planCode,
+      'count': count,
+      'device_limit': deviceLimit,
+      'source': 'ADMIN',
+      'expires_at': expiresAt,
+      if (batchRef != null) 'batch_ref': batchRef,
+    },);
+    return (response['data'] as List)
+        .map((row) => row['activation_key'] as String)
+        .toList();
+  }
+
+  /// Issued keys as server-side rows (prefix + status only; plaintext keys
+  /// are returned once at issuance and never stored).
+  Future<List<Map<String, dynamic>>> issuedLicences() async {
+    final response = await api.get('/admin/platform/licences',
+        query: {'limit': 50},);
+    return (response['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> revokeIssuedLicence(String id) =>
+      api.post('/admin/platform/licences/${Uri.encodeComponent(id)}/revoke',
+          body: {'reason': 'Issued by owner for invited tester.'},);
+
+  Future<List<Map<String, dynamic>>> listDevices(String userId) async {
+    final response = await api.get(
+        '/admin/platform/users/${Uri.encodeComponent(userId)}/devices',);
+    return ((response['data'] as Map<String, dynamic>)['devices'] as List)
+        .cast<Map<String, dynamic>>();
+  }
+
+  /// Server-side rebind (`DELETE /admin/platform/users/:userId/devices/:id`)
+  /// — the licence/device binding stays authoritative; no client-side unbind.
+  Future<void> unbindDevice(String userId, String deviceId) async {
+    await api.delete(
+        '/admin/platform/users/${Uri.encodeComponent(userId)}/devices/'
+        '${Uri.encodeComponent(deviceId)}',
+        body: {'reason': 'ADMIN'},);
   }
 }

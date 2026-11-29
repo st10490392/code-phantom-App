@@ -16,6 +16,8 @@ import '../../features/auth/presentation/register_placeholder_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/ea/presentation/ea_control_screen.dart';
+import '../../features/ea/presentation/ea_dashboard_screen.dart';
 
 import '../../features/licences/presentation/licence_access_screen.dart';
 import '../../features/notifications/presentation/notification_centre_screen.dart';
@@ -122,8 +124,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/access', builder: (_, __) => const LicenceAccessScreen()),
           GoRoute(path: '/signals', builder: (context, state) => const StagingSignalsScreen()),
-          GoRoute(path: '/ea/trading', builder: (context,state) => const LicenceAccessScreen()),
-          GoRoute(path: '/ea', builder: (context, state) => const LicenceAccessScreen()),
+          GoRoute(path: '/ea', builder: (_, __) => const EADashboardScreen()),
+          GoRoute(path: '/ea/trading', builder: (_, __) => const EAControlScreen()),
           GoRoute(
             path: '/licences',
             builder: (context, state) => const OwnerLicenses(),

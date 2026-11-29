@@ -59,6 +59,43 @@ class ApiEAService implements EAService, EAAccountService, EAControlService {
   double _number(Object? value) =>
       value == null ? 0 : value is num ? value.toDouble() : double.parse(value as String);
 
+  @override
+  Future<EAAccount> registerAccount({
+    required String label,
+    required String accountNumber,
+    required String brokerServer,
+    required TradingPlatform platform,
+    required RiskMode mode,
+    required double riskPercentage,
+  }) async {
+    final created = await _client.post('/ea/accounts', body: {
+      'account_label': label,
+      'account_number': accountNumber,
+      'broker': brokerServer,
+      'platform': platform.wireValue,
+      'risk_mode': mode.wireValue,
+      'risk_percentage': riskPercentage,
+    },);
+    final id = (created['data'] as Map<String, dynamic>)['id'] as String;
+    // Start = audited RESUME_TRADING command; the backend rejects it
+    // without EA_CONTROL + EA entitlement, and the VPS-side EA picks up
+    // the command — the app never talks to MT5 or a broker directly.
+    await _client.post('/ea/accounts/${Uri.encodeComponent(id)}/commands',
+        body: {'command_type': 'RESUME_TRADING', 'payload': {}},);
+    return _withStatus(created['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> setTradingEnabled(String accountId, bool enabled) async {
+    await _client.post(
+      '/ea/accounts/${Uri.encodeComponent(accountId)}/commands',
+      body: {
+        'command_type': enabled ? 'RESUME_TRADING' : 'PAUSE_TRADING',
+        'payload': {},
+      },
+    );
+  }
+
   Future<void> _command(
     String accountId,
     String commandType, {

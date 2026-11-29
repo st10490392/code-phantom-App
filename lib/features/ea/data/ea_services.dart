@@ -17,6 +17,19 @@ abstract class EAAccountService {
 }
 
 abstract class EAControlService {
+  /// Enrolls an EA-tracked MT5 account (server-side registration only —
+  /// the app never talks to MT5 itself) and marks trading enabled once the
+  /// backend accepted the registration.
+  Future<EAAccount> registerAccount({
+    required String label,
+    required String accountNumber,
+    required String brokerServer,
+    required TradingPlatform platform,
+    required RiskMode mode,
+    required double riskPercentage,
+  });
+
+  Future<void> setTradingEnabled(String accountId, bool enabled);
   Future<void> pauseTrading(String accountId);
   Future<void> resumeTrading(String accountId);
   Future<void> setRiskMode(String accountId, RiskMode mode);

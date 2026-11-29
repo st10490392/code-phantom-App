@@ -89,6 +89,15 @@ class ApiClient {
   }) =>
       _request('PATCH', path, requiresAuth: requiresAuth, body: body);
 
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    bool requiresAuth = true,
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? body,
+  }) =>
+      _request('DELETE', path,
+          requiresAuth: requiresAuth, query: query, body: body,);
+
   /// Diagnostics only: hits the backend's unauthenticated liveness probe at
   /// `<origin>/health` — NOT under the versioned `/api/v1` prefix every
   /// other method here uses, so it's built from the configured base URL's

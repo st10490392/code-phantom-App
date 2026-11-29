@@ -95,6 +95,43 @@ class MockEAAccountService implements EAAccountService {
 
 class MockEAControlService implements EAControlService {
   @override
+  Future<EAAccount> registerAccount({
+    required String label,
+    required String accountNumber,
+    required String brokerServer,
+    required TradingPlatform platform,
+    required RiskMode mode,
+    required double riskPercentage,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final account = EAAccount(
+      accountId: 'ea_${_MockEAStore.instance.accounts.length + 1}',
+      nickname: label,
+      broker: brokerServer,
+      status: EAConnectionStatus.offline,
+      tradingEnabled: true,
+      riskMode: mode,
+      riskPercentage: riskPercentage,
+      balance: 0,
+      equity: 0,
+      dailyProfit: 0,
+      dailyDrawdown: 0,
+      openTrades: 0,
+      lastHeartbeat: DateTime.fromMillisecondsSinceEpoch(0),
+      serverStatus: 'Awaiting first heartbeat',
+    );
+    _MockEAStore.instance.accounts[account.accountId] = account;
+    return account;
+  }
+
+  @override
+  Future<void> setTradingEnabled(String accountId, bool enabled) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    _MockEAStore.instance.update(
+        accountId, (a) => a.copyWith(tradingEnabled: enabled),);
+  }
+
+  @override
   Future<void> pauseTrading(String accountId) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     _MockEAStore.instance.update(accountId, (a) => a.copyWith(tradingEnabled: false));
