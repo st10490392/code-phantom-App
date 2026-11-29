@@ -1,3 +1,4 @@
+import 'package:code_phantom_app/core/config/app_environment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,7 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget child) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [currentUserProvider.overrideWithValue(_owner)],
+        overrides: [appEnvironmentProvider.overrideWithValue(AppEnvironment.mock), currentUserProvider.overrideWithValue(_owner)],
         child: MaterialApp(home: Scaffold(body: child)),
       ),
     );
@@ -56,7 +57,7 @@ void main() {
   testWidgets('customer detail omits strategy versions and hashes even from an old backend response', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [currentUserProvider.overrideWithValue(null)],
+        overrides: [appEnvironmentProvider.overrideWithValue(AppEnvironment.mock), currentUserProvider.overrideWithValue(null)],
         child: MaterialApp(home: Scaffold(body: SetupDetailBody(setup: setup))),
       ),
     );

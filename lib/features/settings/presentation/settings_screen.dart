@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
@@ -47,6 +48,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.lg),
+          _SettingsTile(icon: Icons.vpn_key, label: 'Licence & Access', onTap: () => context.go('/access')),
           const PhonePushSettings(),
           _SettingsTile(
             icon: Icons.info_outline,

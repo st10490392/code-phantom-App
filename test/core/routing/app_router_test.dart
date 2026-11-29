@@ -131,6 +131,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            appEnvironmentProvider.overrideWithValue(AppEnvironment.mock),
             authServiceProvider.overrideWithValue(_FixedAuthService(user)),
           ],
           child: Consumer(
@@ -189,6 +190,9 @@ void main() {
         final router = await pumpRouterAs(tester, client);
         expect(locationOf(router), '/dashboard');
 
+        router.go('/access');
+        await settle(tester);
+        expect(locationOf(router), '/access');
         for (final path in ['/scanner', '/signals', '/ea']) {
           router.go(path);
           await settle(tester);

@@ -1,5 +1,5 @@
+import '../../licences/data/railway_licensing.dart';
 import 'package:flutter/material.dart';
-import '../../trading/license_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/permissions/app_role.dart';
@@ -36,13 +36,18 @@ class DashboardScreen extends ConsumerWidget {
         ]) ??
         false;
     if (user?.role == AppRole.client && !hasAnyClientService) {
-      return const _ClientOnboardingView();
+      return Column(children: [
+        TextButton(onPressed: () => context.go('/access'), child: const Text('Licence & Access')),
+        const Expanded(child: _ClientOnboardingView()),
+      ],);
     }
 
     final hasScannerAccess = ref.watch(hasPermissionProvider(Permission.scannerAccess));
     final hasSignalsAccess = ref.watch(hasPermissionProvider(Permission.signalsAccess));
     final hasEaAccess = ref.watch(hasPermissionProvider(Permission.eaAccess));
 
+    final access = (hasEaAccess || hasSignalsAccess) ? ref.watch(accessSnapshot).whenOrNull(skipLoadingOnRefresh: false, data: (value) => value) : null;
+    final authorized = access?['licence_active'] == true && access?['device_authorized'] == true;
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -58,13 +63,13 @@ class DashboardScreen extends ConsumerWidget {
           if (hasSignalsAccess) ...[
             Text('Signals', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            if (ref.watch(licenseProvider).asData?.value?.signals == true) const _SignalsSummary() else const Text('Trading license required'),
+            if (authorized) const _SignalsSummary() else const Text('Trading license required'),
             const SizedBox(height: AppSpacing.xl),
           ],
           if (hasEaAccess) ...[
             Text('EA', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            if (ref.watch(licenseProvider).asData?.value?.ea == true) const _EASummary() else const Text('Trading license required'),
+            if (authorized) const _EASummary() else const Text('Trading license required'),
             const SizedBox(height: AppSpacing.xl),
           ],
           Text('Notifications', style: Theme.of(context).textTheme.titleMedium),

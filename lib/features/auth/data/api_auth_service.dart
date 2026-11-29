@@ -33,9 +33,7 @@ import 'backend_permission_mapping.dart';
 /// asks: inspect the stored session, refresh if the access token looks
 /// expired, call `/me`, and build the authenticated [AuthUser] from the
 /// server's own roles/permissions — never from anything computed locally.
-/// Any failure along the way returns `null` (never throws) so
-/// `AuthController` always lands on a clean `unauthenticated` state rather
-/// than surfacing a half-restored session.
+/// Transient restore errors retain credentials and surface a reconnect message.
 class ApiAuthService implements AuthService {
   ApiAuthService(this._client, this._tokenStorage, {String? authRedirectUrl})
       : _authRedirectUrl = authRedirectUrl ?? ApiConfig.authRedirectUrl {
@@ -69,8 +67,14 @@ class ApiAuthService implements AuthService {
     );
     final sessionData = response['data'] as Map<String, dynamic>;
     await _persistTokens(sessionData);
-    final user = await _fetchProfile();
-    return _sessionFrom(sessionData, user);
+    try {
+      final user = await _fetchProfile();
+      if (user.id != sessionData['user']['id']) throw const AuthorizationException();
+      return _sessionFrom(sessionData, user);
+    } catch (_) {
+      await _tokenStorage.clear();
+      rethrow;
+    }
   }
 
   @override
@@ -145,13 +149,9 @@ class ApiAuthService implements AuthService {
         expiresAt: sessionExpiresAt,
       );
     } on NetworkException {
-      // Transient — the backend may just be briefly unreachable. Keep the
-      // stored tokens so a later retry (app relaunch, connectivity
-      // returning) can still succeed; only give up on the session, not the
-      // credentials.
-      return null;
+      rethrow;
     } on ServerException {
-      return null;
+      rethrow;
     } on AppException {
       // AuthenticationException / SessionExpiredException / AuthorizationException:
       // the session itself is genuinely no longer valid. Clear it so the
@@ -222,6 +222,7 @@ class ApiAuthService implements AuthService {
   }
 
   Future<String> _doRefresh() async {
+    final revision = _tokenStorage.revision;
     final refreshToken = await _tokenStorage.readRefreshToken();
     if (refreshToken == null) throw const SessionExpiredException();
     try {
@@ -231,7 +232,8 @@ class ApiAuthService implements AuthService {
         body: {'refresh_token': refreshToken},
       );
       final sessionData = response['data'] as Map<String, dynamic>;
-      await _persistTokens(sessionData);
+      if (revision != _tokenStorage.revision) throw const SessionExpiredException();
+      await _persistTokens(sessionData, revision: revision);
       return sessionData['access_token'] as String;
     } on AuthenticationException {
       // A 401 here specifically means "refresh token no longer valid" —
@@ -247,8 +249,10 @@ class ApiAuthService implements AuthService {
     return authUserFromApiProfile(data);
   }
 
-  Future<void> _persistTokens(Map<String, dynamic> sessionData) {
+  Future<void> _persistTokens(Map<String, dynamic> sessionData, {int? revision}) {
     return _tokenStorage.save(
+      expectedRevision: revision,
+      userId: (sessionData['user'] as Map?)?['id'] as String?,
       accessToken: sessionData['access_token'] as String,
       refreshToken: sessionData['refresh_token'] as String?,
       expiresAt: _parseExpiresAt(sessionData),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/api_config.dart';
+import '../../../core/config/app_environment.dart';
 import '../../../core/network/app_exceptions.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/widgets.dart';
@@ -124,6 +125,13 @@ class _AuthCallbackScreenState extends ConsumerState<AuthCallbackScreen> {
         icon: Icons.link_off_outlined,
         message: 'This CodePhantom authentication link is invalid.',
       );
+    }
+
+    final environment = ref.watch(appEnvironmentProvider);
+    final callbackEnvironment = widget.uri.queryParameters['environment'] ?? 'staging';
+    if (callbackEnvironment != (environment == AppEnvironment.production ? 'production' : 'staging')) {
+      return _message(title: 'Environment mismatch', icon: Icons.lock_outline,
+        message: 'Open the matching sign-in environment and request a new email link.',);
     }
 
     return switch (_type) {

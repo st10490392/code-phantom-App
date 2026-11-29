@@ -100,7 +100,7 @@ void main() {
   });
 
   test('refresh rotates the token with the same installation and optional verified device reference', () async {
-    await storage.write('account_device_id', 'device-id');
+    await storage.write('device.user', 'device-id');
     await controller.setUser('user'); await controller.enable();
     final installation = (requests.single.data as Map)['installation_id'];
     transport.refresh.add('new-phone-token-123456');

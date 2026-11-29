@@ -97,7 +97,7 @@ class PhonePushController extends ChangeNotifier {
     }
     final value = token ?? await transport.token();
     final installation = await _installationId();
-    final deviceId = await storage.read('account_device_id');
+    final deviceId = await storage.read('device.$_user');
     if (generation != _generation || _user == null || !enabled) return;
     if (value == null) { error = 'Phone alerts are still connecting. Try again shortly.'; return; }
     await api.post(

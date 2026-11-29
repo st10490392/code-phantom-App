@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../../../core/config/api_config.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/network/app_exceptions.dart';
 import '../../../core/theme/app_colors.dart';
@@ -98,7 +97,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
             title: 'Environment',
             rows: [
               _Row('Target', environment.label),
-              _Row('API base URL', isMock ? 'None — mock mode' : ApiConfig.baseUrl),
+              _Row('API base URL', isMock ? 'None — mock mode' : ref.read(apiClientProvider).baseUrl),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),

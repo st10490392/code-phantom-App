@@ -190,41 +190,30 @@ flutter build appbundle --release
 
 Android RC15 (`1.0.1-rc2`, code 15) signed privately, [draft PR #22](https://github.com/st10490392/code-phantom-App/pull/22), 272 Flutter tests reported passing. Staging OWNER login and persistent phone-alert setting verified; one active Android push registration exists. **Real FCM delivery not yet verified.** A later staging test-button build was started, but final signing not confirmed. This default-branch README documents an early baseline, not all later draft-branch features.
 
-## Trading control (Flutter mobile)
+## Mobile identity and licensing (Phase 1)
 
-Start the trading repository's paper control service with its account registry and market-data bridge, and expose it through a device-reachable HTTPS address with a trusted certificate. The trading URL is separate from the existing CodePhantom login API. Use the actual account keys from the server's `PAPER_ACCOUNTS_JSON` registry for the two account defines.
+First launch selects Staging. Sign in through Railway at
+`https://code-phantom-backend-staging.up.railway.app/api/v1`. New customers can
+register, verify their email, and open **Licence & Access** from the dashboard or
+Settings. Redeeming a Railway activation key binds the current installation.
+The access screen shows the server's licence status, expiry, device authorization,
+and effective entitlements. A server outage requires reconnection.
 
-```sh
-flutter pub get
-flutter run --dart-define=TRADING_API_URL=https://trading.example.com --dart-define=MATCHTRADER_ACCOUNT=desk1 --dart-define=DERIV_ACCOUNT=synthetics1
-```
+Owners use the **Owner License Key Generator** with a valid Railway plan code.
+The API returns the activation key once. Issuance requires the owner role and
+`licences.manage` on the updated Railway backend. Deploying that server change
+requires separate approval. Existing licences and bindings remain in their
+original stores.
 
-Keep the existing login API and app environment settings. After sign-in the app verifies any saved trading license with the server. Open **Signals** or **EA**, select the profile and activate a license key. For the percentage-risk prop EA select Prop EA Mode and set `--dart-define=PROP_CORE_ACCOUNT=your_engine_id`. EA_ONLY and FULL_ACCESS require the exact MT5 login/server during first activation. The installation ID is generated locally. Subsequent requests carry the bearer license and X-Device-ID. Native devices store activation data using the existing Keychain/Keystore storage. Web builds use browser storage. Scope is revalidated online before protected data loads. Changing devices or broker bindings requires an owner reset.
+To change identity environments, sign out, choose the destination on the
+sign-in screen, then authenticate again. A trusted release configuration can
+supply the public `PRODUCTION_IDENTITY_API_URL` as an HTTPS base ending in
+`/api/v1`. With no approved production identity URL, production sign-in is
+unavailable. The Android verification callback is `codephantom://auth-callback`
+for staging and carries `?environment=production` for production. Check both
+the Railway redirect allowlist and email-provider configuration before rollout.
 
-SIGNALS_ONLY unlocks market direction, signals and notifications. EA_ONLY unlocks EA status and history. FULL_ACCESS enables both. Existing app role permissions still apply to navigation and control actions. **Change license** clears the locally saved activation.
-
-**Licences** requires an owner app login and the backend OWNER_MASTER_KEY. Enter the master credential at runtime. Generate a scoped key for an existing engine account, optionally set its expiration, and copy or share the one-time key. The list shows device and MT5 bindings. Unbind and revoke require confirmation. The owner secret stays in memory while the screen is open.
-
-In **EA ? Bot & Risk Controls ? EA setup & start**, verify the bound MT5 ID/server, select percent or fixed USD risk, enter the trade risk, daily loss limit and maximum drawdown percent, and tap **Start EA**. Paper is the default. Explicit demo broker execution requires confirmation and a matching connected bridge. MatchTrader is signal-only. Status/history show the backend shadow ledger and whether broker execution was requested. Flatten and pause requires confirmation. Broker fill verification uses MT5.
-
-Signals use the existing Firebase mobile configuration (PUSH_ENABLED, PUSH_FIREBASE_PROJECT_ID, PUSH_FIREBASE_APP_ID, PUSH_FIREBASE_API_KEY and PUSH_FIREBASE_SENDER_ID). Use the same Firebase project as the trading backend and allow OS notifications. Signal-capable devices register FCM tokens on activation and refresh. While the app is open, a five-second account event poll also runs without Firebase. Fresh signals produce a banner and system alert sound; foreground FCM wakes the same sequence-based reader. Background delivery requires FCM and platform permission. Sound follows OS settings. To retire a registered device, reset or revoke its license in the owner screen.
-
-Run `flutter analyze` and `flutter test` from the repository root.
-
-### Android release APK and Railway configuration
-
-Build the Android release APK from the Flutter repository root:
-
-```sh
-flutter build apk --release
-```
-
-For a connected production build, supply both service URLs at build time. Replace the example hosts with the deployed URLs. The identity API handles sign-in, and the trading control service handles licenses and signals.
-
-```sh
-flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://identity.example.com/api/v1 --dart-define=RAILWAY_BACKEND_URL=https://your-service.up.railway.app
-```
-
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. An explicit `TRADING_API_URL` overrides `RAILWAY_BACKEND_URL`. If your engine identifiers differ from the app defaults, include the corresponding account defines shown above.
-
-After normal Owner sign-in the app opens **Owner License Key Generator**. Enter the trading server's owner master credential to unlock issuance. Keep this secret out of build defines. Generate a key for the configured engine account, then select **Activate on this device**. EA_ONLY and FULL_ACCESS require the MT5 login and exact server. After activation the generator refreshes its list of device and MT5 bindings. Market Direction & Signals displays the model's confidence percentage and commentary when a fresh assessment is available.
+The only staging trading account mapping is `verification_lab`. Production
+trading assignments and the authorized Render integration are pending Phase 2.
+The Phase 1 mobile paths perform no EA registration or broker dispatch.
+Run `flutter analyze` and `flutter test` from this repository.

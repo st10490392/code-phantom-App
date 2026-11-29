@@ -1,3 +1,4 @@
+import 'package:code_phantom_app/core/config/app_environment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,7 @@ void main() {
   Future<void> pumpDashboardAs(WidgetTester tester, AuthUser? user) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [currentUserProvider.overrideWithValue(user)],
+        overrides: [appEnvironmentProvider.overrideWithValue(AppEnvironment.mock), currentUserProvider.overrideWithValue(user)],
         child: const MaterialApp(home: DashboardScreen()),
       ),
     );

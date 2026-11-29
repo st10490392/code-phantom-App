@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'secure_storage.dart';
 
 /// Persists exactly the session fields a client needs and nothing else:
@@ -14,37 +15,60 @@ class TokenStorage {
 
   final SecureStorage _secureStorage;
 
-  static const _accessTokenKey = 'api_access_token';
-  static const _refreshTokenKey = 'api_refresh_token';
-  static const _expiresAtKey = 'api_expires_at';
+  int _revision = 0;
+  int get revision => _revision;
+
+  Future<String?> activeUser() => _secureStorage.read('session.user');
 
   Future<void> save({
     required String accessToken,
     String? refreshToken,
     required DateTime expiresAt,
+    String? userId,
+    int? expectedRevision,
   }) async {
-    await _secureStorage.write(_accessTokenKey, accessToken);
-    if (refreshToken != null) {
-      await _secureStorage.write(_refreshTokenKey, refreshToken);
+    if (expectedRevision != null && expectedRevision != revision) return;
+    final previous = await activeUser();
+    final user = userId ?? previous ?? 'session';
+    if (previous != null && previous != user) {
+      await _secureStorage.delete('session.$previous');
     }
-    await _secureStorage.write(_expiresAtKey, expiresAt.toIso8601String());
+    await _secureStorage.write(
+      'session.$user',
+      jsonEncode({
+        'access': accessToken,
+        'refresh': refreshToken,
+        'expiry': expiresAt.toIso8601String(),
+      }),
+    );
+    if (expectedRevision == null || expectedRevision == revision) {
+      await _secureStorage.write('session.user', user);
+    }
   }
 
-  Future<String?> readAccessToken() => _secureStorage.read(_accessTokenKey);
-
-  Future<String?> readRefreshToken() => _secureStorage.read(_refreshTokenKey);
-
-  Future<DateTime?> readExpiresAt() async {
-    final raw = await _secureStorage.read(_expiresAtKey);
-    if (raw == null) return null;
-    return DateTime.tryParse(raw);
+  Future<Map<String, dynamic>> _session() async {
+    final user = await activeUser();
+    final raw =
+        user == null ? null : await _secureStorage.read('session.$user');
+    return raw == null ? {} : jsonDecode(raw) as Map<String, dynamic>;
   }
 
-  Future<bool> hasStoredSession() async => (await readAccessToken()) != null;
+  Future<String?> readAccessToken() async =>
+      (await _session())['access'] as String?;
+  Future<String?> readRefreshToken() async =>
+      (await _session())['refresh'] as String?;
+  Future<DateTime?> readExpiresAt() async =>
+      DateTime.tryParse((await _session())['expiry'] as String? ?? '');
+  Future<String?> readDeviceId() async {
+    final user = await activeUser();
+    return user == null ? null : _secureStorage.read('device.$user');
+  }
 
+  Future<bool> hasStoredSession() async => await readAccessToken() != null;
   Future<void> clear() async {
-    await _secureStorage.delete(_accessTokenKey);
-    await _secureStorage.delete(_refreshTokenKey);
-    await _secureStorage.delete(_expiresAtKey);
+    _revision++;
+    final user = await activeUser();
+    await _secureStorage.delete('session.user');
+    if (user != null) await _secureStorage.delete('session.$user');
   }
 }

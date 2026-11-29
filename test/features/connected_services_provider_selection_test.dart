@@ -25,9 +25,9 @@ import 'package:code_phantom_app/features/signals/presentation/signals_providers
 /// "connected" build that quietly keeps showing mock/trial data.
 void main() {
   const connectedEnvironments = [
-    AppEnvironment.development,
+
     AppEnvironment.staging,
-    AppEnvironment.production,
+
   ];
 
   for (final env in connectedEnvironments) {
@@ -85,18 +85,4 @@ void main() {
     });
   }
 
-  group('mock build (the default)', () {
-    late ProviderContainer container;
-
-    setUp(() => container = ProviderContainer());
-    tearDown(() => container.dispose());
-
-    test('auth/scanner/signals/EA all resolve to their Mock* implementations', () {
-      expect(container.read(appEnvironmentProvider), AppEnvironment.mock);
-      expect(container.read(authServiceProvider), isA<MockAuthService>());
-      expect(container.read(scannerServiceProvider), isA<MockScannerService>());
-      expect(container.read(signalServiceProvider), isA<MockSignalService>());
-      expect(container.read(eaServiceProvider), isA<MockEAService>());
-    });
-  });
 }

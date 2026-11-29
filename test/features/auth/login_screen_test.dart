@@ -43,7 +43,7 @@ void main() {
   Future<void> pumpLogin(
     WidgetTester tester, {
     required Size surfaceSize,
-    AppEnvironment env = AppEnvironment.development,
+    AppEnvironment env = AppEnvironment.staging,
   }) async {
     tester.view.physicalSize = surfaceSize;
     tester.view.devicePixelRatio = 1.0;
@@ -90,11 +90,9 @@ void main() {
 
   testWidgets('renders without overflow on a very short screen (e.g. 360x600 with mock hints)',
       (tester) async {
-    await pumpLogin(tester, surfaceSize: const Size(360, 600), env: AppEnvironment.mock);
+    await pumpLogin(tester, surfaceSize: const Size(360, 600), env: AppEnvironment.staging);
 
-    // MOCK mode also renders the dev-only mock-accounts hint block, which is
-    // the tallest variant of this screen — the one most likely to overflow.
-    expect(find.text('DEVELOPMENT ONLY — MOCK ACCOUNTS'), findsOneWidget);
+    expect(find.textContaining('MOCK ACCOUNTS'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

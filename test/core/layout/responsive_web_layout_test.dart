@@ -1,3 +1,7 @@
+import 'package:code_phantom_app/core/network/api_client.dart';
+import 'package:code_phantom_app/core/storage/token_storage.dart';
+import '../../features/auth/fake_secure_storage.dart';
+import 'package:code_phantom_app/core/config/app_environment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,7 +79,7 @@ Future<GoRouter> _pumpApp(WidgetTester tester, Size size, {AuthUser? user, List<
   late GoRouter router;
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authServiceProvider.overrideWithValue(_Auth(user)), ...overrides],
+      overrides: [apiClientProvider.overrideWithValue(ApiClient(baseUrl: 'https://unit.invalid', tokenStorage: TokenStorage(FakeSecureStorage()))), appEnvironmentProvider.overrideWithValue(AppEnvironment.mock), authServiceProvider.overrideWithValue(_Auth(user)), ...overrides],
       child: Consumer(
         builder: (context, ref, _) {
           router = ref.watch(appRouterProvider);

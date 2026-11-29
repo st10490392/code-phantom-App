@@ -1,3 +1,4 @@
+import 'package:code_phantom_app/features/auth/data/mock_auth_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ void main() {
       ProviderScope(
         overrides: [
           appEnvironmentProvider.overrideWithValue(environment),
+          if (environment == AppEnvironment.mock) authServiceProvider.overrideWithValue(MockAuthService(FakeSecureStorage())),
           if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
         ],
         child: const MaterialApp(home: DiagnosticsScreen()),

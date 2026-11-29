@@ -11,8 +11,9 @@ import 'web_key_value_store.dart';
 /// EncryptedSharedPreferences / Keychain). Web: browser storage, which has
 /// no OS-level protection — see `WebKeyValueStore` and docs/WEB.md.
 class SecureStorage {
-  SecureStorage({FlutterSecureStorage? storage, KeyValueStore? store})
-      : _store = store ??
+  SecureStorage({FlutterSecureStorage? storage, KeyValueStore? store, String namespace = ''})
+      : _namespace = namespace,
+        _store = store ??
             (kIsWeb && storage == null
                 ? createWebKeyValueStore()
                 : _FlutterSecureKeyValueStore(
@@ -23,12 +24,13 @@ class SecureStorage {
                   ));
 
   final KeyValueStore _store;
+  final String _namespace;
 
-  Future<void> write(String key, String value) => _store.write(key, value);
+  Future<void> write(String key, String value) => _store.write(_namespace + key, value);
 
-  Future<String?> read(String key) => _store.read(key);
+  Future<String?> read(String key) => _store.read(_namespace + key);
 
-  Future<void> delete(String key) => _store.delete(key);
+  Future<void> delete(String key) => _store.delete(_namespace + key);
 }
 
 class _FlutterSecureKeyValueStore implements KeyValueStore {

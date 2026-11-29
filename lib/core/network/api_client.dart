@@ -26,11 +26,19 @@ class ApiClient {
             Dio(
               BaseOptions(
                 baseUrl: baseUrl,
+                followRedirects: false,
                 connectTimeout: _timeout,
                 receiveTimeout: _timeout,
                 sendTimeout: _timeout,
               ),
             );
+
+  String get baseUrl => _dio.options.baseUrl;
+
+  void close() {
+    _dio.close(force: true);
+    _sessionExpired.close();
+  }
 
   static const _timeout = Duration(seconds: 12);
 
@@ -117,12 +125,13 @@ class ApiClient {
     bool expectNoContent = false,
   }) async {
     Future<Map<String, dynamic>> send(String? token) async {
+      final deviceId = token == null ? null : await _tokenStorage.readDeviceId();
       try {
         final response = await _dio.request<dynamic>(
           path,
           data: body,
           queryParameters: query,
-          options: Options(method: method, headers: {if (token != null) 'Authorization': 'Bearer $token'}),
+          options: Options(method: method, headers: {if (token != null) 'Authorization': 'Bearer $token', if (deviceId != null) 'X-CP-Device-Id': deviceId}),
         );
         if (expectNoContent) return const <String, dynamic>{};
         final data = response.data;
@@ -175,6 +184,6 @@ class ApiClient {
 
   Future<void> _expire() async {
     await _tokenStorage.clear();
-    _sessionExpired.add(null);
+    if (!_sessionExpired.isClosed) _sessionExpired.add(null);
   }
 }

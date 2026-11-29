@@ -10,44 +10,54 @@ import '../../../core/utilities/startup_trace.dart';
 import '../../notifications/push/phone_push_providers.dart';
 import '../data/api_auth_service.dart';
 import '../data/auth_service.dart';
-import '../data/mock_auth_service.dart';
+
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
 
-final secureStorageProvider = Provider<SecureStorage>((ref) => SecureStorage());
+final selectedEnvironmentProvider =
+    StateProvider<AppEnvironment>((ref) => AppEnvironment.staging);
+final installationStoreProvider =
+    Provider<SecureStorage>((ref) => SecureStorage());
 
-final tokenStorageProvider = Provider<TokenStorage>(
-  (ref) => TokenStorage(ref.watch(secureStorageProvider)),
-);
-
-final apiClientProvider = Provider<ApiClient>(
-  (ref) => ApiClient(baseUrl: ApiConfig.baseUrl, tokenStorage: ref.watch(tokenStorageProvider)),
-);
-
-/// The environment this build/run is targeting. Defaults to
-/// [ApiConfig.environment] (a `--dart-define=APP_ENV=...` build flag,
-/// itself defaulting to [AppEnvironment.mock]) — overridden directly in
-/// tests (`appEnvironmentProvider.overrideWithValue(...)`) so DEVELOPMENT-
-/// mode provider selection is testable without a build-time flag.
-final appEnvironmentProvider = Provider<AppEnvironment>((ref) => ApiConfig.environment);
-
-/// MOCK → `MockAuthService` (existing mock accounts, untouched).
-/// Every other environment → `ApiAuthService` against the real CodePhantom
-/// backend (which one is decided entirely by `ApiConfig.baseUrl`, not by
-/// this provider). This is the only provider that changes per environment —
-/// everything downstream (`AuthController`, `PermissionGate`, route
-/// guards, every screen) depends on the `AuthService` interface, not on
-/// which implementation is active.
-final authServiceProvider = Provider<AuthService>((ref) {
-  switch (ref.watch(appEnvironmentProvider)) {
-    case AppEnvironment.mock:
-      return MockAuthService(ref.watch(secureStorageProvider));
-    case AppEnvironment.development:
-    case AppEnvironment.staging:
-    case AppEnvironment.production:
-      return ApiAuthService(ref.watch(apiClientProvider), ref.watch(tokenStorageProvider));
+/// Switch only at the sign-in screen, after logout. Retain each user's device binding.
+Future<void> switchSignInEnvironment(
+    WidgetRef ref, AppEnvironment target,) async {
+  if (ref.read(authControllerProvider).status != AuthStatus.unauthenticated) {
+    throw StateError('Sign out before switching.');
   }
+  ApiConfig.identityUrl(target);
+  final destination = SecureStorage(namespace: 'railway.${target.name}.');
+  await ref.read(tokenStorageProvider).clear();
+  await TokenStorage(destination).clear();
+  await ref
+      .read(installationStoreProvider)
+      .write('selected.environment', target.name);
+  ref.read(selectedEnvironmentProvider.notifier).state = target;
+}
+
+final appEnvironmentProvider =
+    Provider<AppEnvironment>((ref) => ref.watch(selectedEnvironmentProvider));
+final secureStorageProvider = Provider<SecureStorage>(
+  (ref) => SecureStorage(
+      namespace: 'railway.${ref.watch(appEnvironmentProvider).name}.',),
+);
+final tokenStorageProvider = Provider<TokenStorage>(
+    (ref) => TokenStorage(ref.watch(secureStorageProvider)),);
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final client = ApiClient(
+    baseUrl: ApiConfig.identityUrl(ref.watch(appEnvironmentProvider)),
+    tokenStorage: ref.watch(tokenStorageProvider),
+  );
+  ref.onDispose(client.close);
+  return client;
 });
+final authServiceProvider = Provider<AuthService>(
+  (ref) => ApiAuthService(
+    ref.watch(apiClientProvider),
+    ref.watch(tokenStorageProvider),
+    authRedirectUrl: ApiConfig.callbackFor(ref.watch(appEnvironmentProvider)),
+  ),
+);
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -76,7 +86,8 @@ class AuthState {
 }
 
 class AuthController extends StateNotifier<AuthState> {
-  AuthController(this._authService, {this.beforeLogout}) : super(AuthState.initial) {
+  AuthController(this._authService, {this.beforeLogout})
+      : super(AuthState.initial) {
     _restore();
   }
 
@@ -87,7 +98,19 @@ class AuthController extends StateNotifier<AuthState> {
     // Whole splash-to-first-screen gate, end to end — see
     // `ApiAuthService.restoreSession` for the finer-grained breakdown
     // (secure-storage reads vs. the `/me` network call) when this is slow.
-    final session = await traceStartup('AuthController._restore', _authService.restoreSession);
+    AuthSession? session;
+    try {
+      session = await traceStartup(
+          'AuthController._restore', _authService.restoreSession,);
+    } catch (_) {
+      if (mounted) {
+        state = const AuthState(
+            status: AuthStatus.unauthenticated,
+            errorMessage: 'Saved session unavailable. Reconnect and sign in.',);
+      }
+      return;
+    }
+    if (!mounted) return;
     state = session != null
         ? AuthState(status: AuthStatus.authenticated, session: session)
         : const AuthState(status: AuthStatus.unauthenticated);
@@ -95,7 +118,8 @@ class AuthController extends StateNotifier<AuthState> {
 
   Future<void> login(String email, String password) async {
     try {
-      final session = await _authService.login(email: email, password: password);
+      final session =
+          await _authService.login(email: email, password: password);
       state = AuthState(status: AuthStatus.authenticated, session: session);
     } on AppException catch (e) {
       state = AuthState(
@@ -118,9 +142,17 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    await beforeLogout?.call();
-    await _authService.logout();
-    state = const AuthState(status: AuthStatus.unauthenticated);
+    try {
+      await beforeLogout?.call();
+    } finally {
+      try {
+        await _authService.logout();
+      } finally {
+        if (mounted) {
+          state = const AuthState(status: AuthStatus.unauthenticated);
+        }
+      }
+    }
   }
 
   /// Refreshes the current server-authoritative account snapshot after a
@@ -130,8 +162,11 @@ class AuthController extends StateNotifier<AuthState> {
     if (current == null) return;
     try {
       final refreshed = await _authService.restoreSession();
-      if (refreshed != null) {
+      if (!mounted || state.session != current) return;
+      if (refreshed != null && refreshed.user.id == current.user.id) {
         state = AuthState(status: AuthStatus.authenticated, session: refreshed);
+      } else {
+        sessionExpired();
       }
     } on AppException {
       // Keep the already-authenticated session on transient refresh failure.
@@ -171,12 +206,17 @@ class AuthController extends StateNotifier<AuthState> {
       _authService.resendVerificationEmail(email: email);
 }
 
-final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
-  final controller = AuthController(ref.watch(authServiceProvider),
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AuthState>((ref) {
+  final controller = AuthController(
+    ref.watch(authServiceProvider),
     beforeLogout: () => ref.read(phonePushControllerProvider).beforeLogout(),
   );
-  if (ref.watch(appEnvironmentProvider) != AppEnvironment.mock) {
-    final sub = ref.watch(apiClientProvider).sessionExpired.listen((_) => controller.sessionExpired());
+  if (ref.watch(authServiceProvider) is ApiAuthService) {
+    final sub = ref
+        .watch(apiClientProvider)
+        .sessionExpired
+        .listen((_) => controller.sessionExpired());
     ref.onDispose(sub.cancel);
   }
   return controller;
@@ -188,10 +228,10 @@ final currentUserProvider = Provider<AuthUser?>(
 
 /// Central permission check used by [PermissionGate] and route guards.
 /// OWNER always evaluates to `true` regardless of stored grants.
-final hasPermissionProvider = Provider.family<bool, Permission>((ref, permission) {
+final hasPermissionProvider =
+    Provider.family<bool, Permission>((ref, permission) {
   final user = ref.watch(currentUserProvider);
   if (user == null) return false;
   if (user.isOwner) return true;
   return user.permissions.has(permission);
 });
-

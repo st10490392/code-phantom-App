@@ -303,9 +303,9 @@ void main() {
       );
       b.mock('GET', '/me', (_) => const FakeResponse.networkFailure());
 
-      final session = await b.service.restoreSession();
+      await expectLater(b.service.restoreSession(), throwsA(isA<NetworkException>()));
 
-      expect(session, isNull);
+
       expect(await b.tokenStorage.hasStoredSession(), isTrue,
           reason: 'transient network failure must not wipe a possibly-still-valid session',);
     });

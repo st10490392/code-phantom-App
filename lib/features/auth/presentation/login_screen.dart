@@ -22,15 +22,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isSubmitting = false;
   String? _error;
 
-  bool get _isMockMode => ref.read(appEnvironmentProvider) == AppEnvironment.mock;
-
   @override
   void initState() {
     super.initState();
-    // The mock owner pre-fill is a development convenience only for MOCK
-    // mode — real/API modes always start from a blank form.
-    _emailController = TextEditingController(text: _isMockMode ? 'owner@codephantom.dev' : '');
-    _passwordController = TextEditingController(text: _isMockMode ? 'owner123' : '');
+    _emailController = TextEditingController();
+    _passwordController = TextEditingController();
+  }
+
+  Future<void> switchEnvironment(AppEnvironment next) async {
+    if (_isSubmitting || next == ref.read(appEnvironmentProvider)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await switchSignInEnvironment(ref, next);
+      if (!mounted) return;
+      _passwordController.clear();
+      _emailController.clear();
+      setState(() => _error = null);
+    } catch (_) {
+      if (mounted) {
+        setState(() =>
+            _error = 'Environment unavailable. Sign-in was not switched.',);
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -48,15 +63,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     final email = _emailController.text.trim();
     try {
-      await ref.read(authControllerProvider.notifier).login(email, _passwordController.text);
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(email, _passwordController.text);
       // The router selects the landing screen after authentication.
     } on EmailNotVerifiedException {
       // Actionable, not just a message: send the user straight to the
       // resend/verify flow instead of leaving them stuck on a login error.
       if (mounted) context.push('/verify-email', extra: email);
     } catch (e) {
-      final message = e is AppException ? e.message : 'Something went wrong. Please try again.';
-      setState(() => _error = message);
+      final message = e is AppException
+          ? e.message
+          : 'Something went wrong. Please try again.';
+      if (mounted) setState(() => _error = message);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -64,6 +83,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sessionError = ref.watch(authControllerProvider).errorMessage;
     return Scaffold(
       backgroundColor: AppColors.phantomBlack,
       body: SafeArea(
@@ -77,6 +97,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const AuthBrandHeader(),
+                  DropdownButton<AppEnvironment>(
+                    isExpanded: true,
+                    value: ref.watch(appEnvironmentProvider) ==
+                            AppEnvironment.production
+                        ? AppEnvironment.production
+                        : AppEnvironment.staging,
+                    items: const [
+                      DropdownMenuItem(
+                          value: AppEnvironment.staging,
+                          child: Text('Staging (paper)'),),
+                      DropdownMenuItem(
+                          value: AppEnvironment.production,
+                          child: Text('Production'),),
+                    ],
+                    onChanged: _isSubmitting
+                        ? null
+                        : (env) {
+                            if (env != null) switchEnvironment(env);
+                          },
+                  ),
                   const SizedBox(height: AppSpacing.xxl),
                   Text(
                     'Sign in',
@@ -89,8 +129,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
-                    validator: (v) =>
-                        (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                    validator: (v) => (v == null || !v.contains('@'))
+                        ? 'Enter a valid email'
+                        : null,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   PhantomTextField(
@@ -101,9 +142,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     validator: (v) =>
                         (v == null || v.isEmpty) ? 'Enter your password' : null,
                   ),
-                  if (_error != null) ...[
+                  if (_error != null || sessionError != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    Text(_error!, style: const TextStyle(color: AppColors.error)),
+                    Text(_error ?? sessionError!,
+                        style: const TextStyle(color: AppColors.error),),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   PhantomButton(
@@ -130,48 +172,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     expand: true,
                     onPressed: () => context.push('/register'),
                   ),
-                  if (_isMockMode) ...[
-                    const SizedBox(height: AppSpacing.xxl),
-                    const _MockAccountsHint(),
-                  ],
                 ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MockAccountsHint extends StatelessWidget {
-  const _MockAccountsHint();
-
-  @override
-  Widget build(BuildContext context) {
-    return PhantomCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'DEVELOPMENT ONLY — MOCK ACCOUNTS',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'owner@codephantom.dev / owner123\n'
-            'admin@codephantom.dev / admin123\n'
-            'trader@codephantom.dev / trader123\n'
-            'scanner.client@codephantom.dev / client123\n'
-            'signal.client@codephantom.dev / client123\n'
-            'ea.client@codephantom.dev / client123\n'
-            'friend@codephantom.dev / internal123',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
       ),
     );
   }

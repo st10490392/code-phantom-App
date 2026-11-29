@@ -1,3 +1,4 @@
+import 'package:code_phantom_app/core/config/app_environment.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:code_phantom_app/core/permissions/app_role.dart';
@@ -28,7 +29,7 @@ const _scannerClient = AuthUser(
 void main() {
   ProviderContainer buildContainer(AuthUser user) {
     final container = ProviderContainer(
-      overrides: [currentUserProvider.overrideWithValue(user)],
+      overrides: [appEnvironmentProvider.overrideWithValue(AppEnvironment.mock), currentUserProvider.overrideWithValue(user)],
     );
     addTearDown(container.dispose);
     return container;
