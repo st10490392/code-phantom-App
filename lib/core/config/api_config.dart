@@ -6,6 +6,12 @@ abstract final class ApiConfig {
     'TRADING_API_URL',
     defaultValue: String.fromEnvironment('RAILWAY_BACKEND_URL'),
   );
+  /// Which backend this binary was *built* for
+  /// (`--dart-define=APP_ENV=…`, see `.github/workflows/android-release.yml`).
+  /// Customer-facing builds (staging/production) never switch environments at
+  /// runtime; only internal dev/mock builds may, via `main.dart`.
+  static const _buildEnvName = String.fromEnvironment('APP_ENV');
+  static final buildEnvironment = AppEnvironment.fromString(_buildEnvName);
   static const stagingIdentity = 'https://code-phantom-backend-staging.up.railway.app/api/v1';
   // Trusted release input; customers cannot enter an arbitrary server.
   static const productionIdentity = String.fromEnvironment('PRODUCTION_IDENTITY_API_URL');

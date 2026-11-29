@@ -1,4 +1,3 @@
-import '../../../core/config/api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/app_exceptions.dart';
@@ -53,9 +52,6 @@ class _LicenceAccessState extends ConsumerState<LicenceAccessScreen> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(ref.watch(appEnvironmentProvider).label),
-            Text(ApiConfig.tradingAccount(ref.watch(appEnvironmentProvider)) ??
-                'No production trading account assigned',),
             ref.watch(accessSnapshot).when(
                   skipLoadingOnRefresh: false,
                   loading: () => const LinearProgressIndicator(),

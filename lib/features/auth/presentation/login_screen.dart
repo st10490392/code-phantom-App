@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/api_config.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/network/app_exceptions.dart';
 import '../../../core/theme/app_colors.dart';
@@ -97,26 +98,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const AuthBrandHeader(),
-                  DropdownButton<AppEnvironment>(
-                    isExpanded: true,
-                    value: ref.watch(appEnvironmentProvider) ==
-                            AppEnvironment.production
-                        ? AppEnvironment.production
-                        : AppEnvironment.staging,
-                    items: const [
-                      DropdownMenuItem(
-                          value: AppEnvironment.staging,
-                          child: Text('Staging (paper)'),),
-                      DropdownMenuItem(
-                          value: AppEnvironment.production,
-                          child: Text('Production'),),
-                    ],
-                    onChanged: _isSubmitting
-                        ? null
-                        : (env) {
-                            if (env != null) switchEnvironment(env);
-                          },
-                  ),
+                  // The backend environment is chosen by the build config
+                  // (--dart-define=APP_ENV, see main.dart); customer-facing
+                  // builds offer no runtime switch. Internal dev/mock builds
+                  // keep the selector so local testing can repoint sign-in.
+                  if (ApiConfig.buildEnvironment == AppEnvironment.development ||
+                      ApiConfig.buildEnvironment == AppEnvironment.mock)
+                    DropdownButton<AppEnvironment>(
+                      isExpanded: true,
+                      value: ref.watch(appEnvironmentProvider) ==
+                              AppEnvironment.production
+                          ? AppEnvironment.production
+                          : AppEnvironment.staging,
+                      items: const [
+                        DropdownMenuItem(
+                            value: AppEnvironment.staging,
+                            child: Text('Staging (paper)'),),
+                        DropdownMenuItem(
+                            value: AppEnvironment.production,
+                            child: Text('Production'),),
+                      ],
+                      onChanged: _isSubmitting
+                          ? null
+                          : (env) {
+                              if (env != null) switchEnvironment(env);
+                            },
+                    ),
                   const SizedBox(height: AppSpacing.xxl),
                   Text(
                     'Sign in',

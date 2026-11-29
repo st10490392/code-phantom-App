@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/trading/owner_licenses.dart';
+import '../../features/trading/staging_signals.dart';
 import '../config/api_config.dart';
 import '../config/app_environment.dart';
 import '../layout/breakpoints.dart';
@@ -58,7 +59,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loggingIn ? null : _withReturn('/login', returnTo);
       }
       // authenticated
-      if (loggingIn || atSplash || atRoot) return returnTo ?? (authState.user?.isOwner == true ? '/licences' : '/dashboard');
+      if (loggingIn || atSplash || atRoot) return returnTo ?? '/dashboard';
 
       final user = authState.user;
       final gate = permissionForPath(state.matchedLocation);
@@ -120,7 +121,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: '/access', builder: (_, __) => const LicenceAccessScreen()),
-          GoRoute(path: '/signals', builder: (context, state) => const LicenceAccessScreen()),
+          GoRoute(path: '/signals', builder: (context, state) => const StagingSignalsScreen()),
           GoRoute(path: '/ea/trading', builder: (context,state) => const LicenceAccessScreen()),
           GoRoute(path: '/ea', builder: (context, state) => const LicenceAccessScreen()),
           GoRoute(

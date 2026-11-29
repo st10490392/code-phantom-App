@@ -13,7 +13,13 @@ import 'features/auth/presentation/auth_callback_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final saved = await SecureStorage().read('selected.environment');
-  final environment = saved == 'production' ? AppEnvironment.production : AppEnvironment.staging;
+  // The build config decides the environment; a saved choice is honoured
+  // only by internal dev/mock builds (see ApiConfig.buildEnvironment).
+  final environment = switch (ApiConfig.buildEnvironment) {
+    AppEnvironment.staging => AppEnvironment.staging,
+    AppEnvironment.production => AppEnvironment.production,
+    _ => saved == 'production' ? AppEnvironment.production : AppEnvironment.staging,
+  };
   try {
     ApiConfig.identityUrl(environment);
   } on StateError {

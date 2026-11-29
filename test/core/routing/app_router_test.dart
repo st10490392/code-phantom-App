@@ -212,6 +212,12 @@ void main() {
       );
 
       final router = await pumpRouterAs(tester, owner);
+      expect(locationOf(router), '/dashboard',
+          reason: 'OWNER lands on the dashboard, not the admin tool',);
+      expect(find.text('Market direction & signals'), findsNothing);
+
+      router.go('/licences');
+      await settle(tester);
       expect(locationOf(router), '/licences');
       expect(find.text('Owner License Key Generator'), findsOneWidget);
 
