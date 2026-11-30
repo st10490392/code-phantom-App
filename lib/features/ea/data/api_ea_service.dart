@@ -61,9 +61,9 @@ class ApiEAService implements EAService, EAAccountService, EAControlService {
       lastHeartbeat: stamp == null
           ? DateTime.fromMillisecondsSinceEpoch(0)
           : DateTime.parse(stamp),
-      serverStatus: account['broker_server'] != null
-          ? '${account['broker_server']} · ${lock ?? 'trading'}'
-          : isRecent ? 'Connected' : 'No recent telemetry',
+      serverStatus: account["broker_server"] != null
+          ? '${account["broker_server"]} · ${lock ?? "trading"}'
+          : isRecent ? "Connected" : "No recent telemetry",
     );
   }
 
