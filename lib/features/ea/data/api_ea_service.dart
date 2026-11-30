@@ -33,28 +33,44 @@ class ApiEAService implements EAService, EAAccountService, EAControlService {
     final id = account['id'] as String;
     final response = await _client.get('/ea/accounts/${Uri.encodeComponent(id)}/status');
     final metrics = response['data'] as Map<String, dynamic>;
-    final heartbeat = metrics['last_heartbeat_at'] as String?;
-    final isRecent = heartbeat != null &&
-        DateTime.now().difference(DateTime.parse(heartbeat)).inMinutes < 5;
+    // Mirrored engine telemetry is preferred; a bare heartbeat is secondary.
+    final stamp = (metrics['last_telemetry_at'] ?? metrics['last_heartbeat_at']) as String?;
+    final isRecent = stamp != null &&
+        DateTime.now().difference(DateTime.parse(stamp)).inMinutes < 5;
+    final balance = _optional(metrics['balance']);
+    final equity = _optional(metrics['equity']);
+    final known = balance != null || equity != null;
+    final lock = metrics['locked_reason'] as String?;
     return EAAccount(
       accountId: id,
       nickname: account['account_label'] as String? ?? id,
       broker: account['broker'] as String? ?? 'Unknown broker',
+      brokerServer: account['broker_server'] as String?,
       status: isRecent ? EAConnectionStatus.online : EAConnectionStatus.offline,
       tradingEnabled: account['trading_enabled'] as bool? ?? false,
       riskMode: RiskMode.fromWire(account['risk_mode'] as String? ?? ''),
       riskPercentage: _number(account['risk_percentage']),
-      balance: _number(metrics['balance']),
-      equity: _number(metrics['equity']),
-      dailyProfit: _number(metrics['daily_pl']),
-      dailyDrawdown: _number(metrics['drawdown_percentage']),
+      balance: balance ?? 0,
+      equity: equity ?? 0,
+      dailyProfit: _optional(metrics['daily_pl']) ?? _optional(metrics['floating_pnl']) ?? 0,
+      dailyDrawdown: _optional(metrics['drawdown_pct']) ?? _optional(metrics['drawdown_percentage']) ?? 0,
       openTrades: metrics['open_trades_count'] as int? ?? 0,
-      lastHeartbeat: heartbeat == null
+      closedTrades: metrics['closed_trades_count'] as int? ?? 0,
+      engineLock: lock,
+      metricsKnown: known,
+      lastHeartbeat: stamp == null
           ? DateTime.fromMillisecondsSinceEpoch(0)
-          : DateTime.parse(heartbeat),
-      serverStatus: isRecent ? 'Connected' : 'No recent heartbeat',
+          : DateTime.parse(stamp),
+      serverStatus: account['broker_server'] != null
+          ? '${account['broker_server']} · ${lock ?? 'trading'}'
+          : isRecent ? 'Connected' : 'No recent telemetry',
     );
   }
+
+  /// Engine columns arrive as numeric strings; null means "not reported",
+  /// which the UI renders as — rather than a fabricated $0.00.
+  double? _optional(Object? value) =>
+      value == null ? null : value is num ? value.toDouble() : double.tryParse(value as String);
 
   double _number(Object? value) =>
       value == null ? 0 : value is num ? value.toDouble() : double.parse(value as String);
@@ -67,22 +83,29 @@ class ApiEAService implements EAService, EAAccountService, EAControlService {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
   }) async {
     final created = await _client.post('/ea/accounts', body: {
       'account_label': label,
       'account_number': accountNumber,
       'broker': brokerServer,
+      'broker_server': brokerServer,
       'platform': platform.wireValue,
       'risk_mode': mode.wireValue,
       'risk_percentage': riskPercentage,
+      'daily_loss_cap_pct': dailyLossCapPct,
+      'max_dd_cap_pct': maxDrawdownCapPct,
     },);
-    final id = (created['data'] as Map<String, dynamic>)['id'] as String;
-    // Start = audited RESUME_TRADING command; the backend rejects it
-    // without EA_CONTROL + EA entitlement, and the VPS-side EA picks up
-    // the command — the app never talks to MT5 or a broker directly.
+    final data = created['data'] as Map<String, dynamic>;
+    final id = data['id'] as String;
+    // Start = audited RESUME_TRADING command, forwarded to the engine service
+    // that owns the account. The backend still requires EA_CONTROL + EA
+    // entitlement and the engine still enforces licence + risk caps — the app
+    // never talks to MT5 or a broker directly.
     await _client.post('/ea/accounts/${Uri.encodeComponent(id)}/commands',
         body: {'command_type': 'RESUME_TRADING', 'payload': {}},);
-    return _withStatus(created['data'] as Map<String, dynamic>);
+    return _withStatus(data);
   }
 
   @override

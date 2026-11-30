@@ -103,16 +103,26 @@ class _MetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final money = (double value) => account.metricsKnown
+        ? '\$${value.toStringAsFixed(2)}'
+        : '—';
     final tiles = [
-      _Metric('Balance', '\$${account.balance.toStringAsFixed(2)}'),
-      _Metric('Equity', '\$${account.equity.toStringAsFixed(2)}'),
+      _Metric('Balance', money(account.balance)),
+      _Metric('Equity', money(account.equity)),
       _Metric(
-        'Daily P/L',
-        '${account.dailyProfit >= 0 ? '+' : ''}\$${account.dailyProfit.toStringAsFixed(2)}',
+        'Floating P&L',
+        account.metricsKnown
+            ? '${account.dailyProfit >= 0 ? '+' : ''}\$${account.dailyProfit.toStringAsFixed(2)}'
+            : '—',
         color: account.dailyProfit >= 0 ? AppColors.success : AppColors.error,
       ),
-      _Metric('Daily drawdown', '${account.dailyDrawdown.toStringAsFixed(2)}%'),
-      _Metric('Open trades', '${account.openTrades}'),
+      _Metric('Daily drawdown',
+          account.metricsKnown ? '${account.dailyDrawdown.toStringAsFixed(2)}%' : '—'),
+      _Metric('Open trades', account.metricsKnown ? '${account.openTrades}' : '—'),
+      _Metric('Closed trades', '${account.closedTrades}'),
+      _Metric('Engine lock', account.engineLock ?? 'none',
+          color: account.engineLock == null ? AppColors.success : AppColors.error,),
+      _Metric('Server', account.brokerServer ?? account.serverStatus),
       _Metric('Risk mode', account.riskMode.wireValue.replaceAll('_', ' ')),
       _Metric('Risk %', '${account.riskPercentage.toStringAsFixed(2)}%'),
       _Metric('Trading', account.tradingEnabled ? 'ENABLED' : 'DISABLED',

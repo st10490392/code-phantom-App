@@ -17,6 +17,10 @@ class EAAccount {
     required this.lastHeartbeat,
     required this.serverStatus,
     this.weeklyDrawdown,
+    this.brokerServer,
+    this.engineLock,
+    this.closedTrades = 0,
+    this.metricsKnown = false,
   });
 
   final String accountId;
@@ -33,6 +37,15 @@ class EAAccount {
   final double? weeklyDrawdown;
   final int openTrades;
   final DateTime lastHeartbeat;
+  final int closedTrades;
+  /// Broker server reported by the engine service, e.g. "Deriv-Demo".
+  final String? brokerServer;
+  /// Why the engine refuses new trades: PAUSED, DAILY_LOSS, MAX_DRAWDOWN,
+  /// EMERGENCY, or null when it is trading. Client-side text never invents it.
+  final String? engineLock;
+  /// False until the engine (or a heartbeat) has actually reported metrics, so
+  /// the UI shows "—" instead of a fabricated $0.00.
+  final bool metricsKnown;
 
   /// e.g. "VPS-LON-02 · Healthy" — free text describing the hosting server.
   final String serverStatus;
@@ -59,6 +72,10 @@ class EAAccount {
       openTrades: openTrades,
       lastHeartbeat: lastHeartbeat,
       serverStatus: serverStatus,
+      brokerServer: brokerServer,
+      engineLock: engineLock,
+      closedTrades: closedTrades,
+      metricsKnown: metricsKnown,
     );
   }
 
@@ -79,6 +96,10 @@ class EAAccount {
       openTrades: json['openTrades'] as int,
       lastHeartbeat: DateTime.parse(json['lastHeartbeat'] as String),
       serverStatus: (json['serverStatus'] as String?) ?? 'Unknown',
+      brokerServer: json['brokerServer'] as String?,
+      engineLock: json['engineLock'] as String?,
+      closedTrades: json['closedTrades'] as int? ?? 0,
+      metricsKnown: json['metricsKnown'] as bool? ?? false,
     );
   }
 }

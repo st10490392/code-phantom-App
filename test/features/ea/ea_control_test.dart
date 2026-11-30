@@ -20,6 +20,7 @@ final _account = EAAccount(
   accountId: 'ea_1',
   nickname: 'Friend demo',
   broker: 'Deriv-Demo',
+  brokerServer: 'Deriv-Demo',
   status: EAConnectionStatus.offline,
   tradingEnabled: false,
   riskMode: RiskMode.moderate,
@@ -30,7 +31,8 @@ final _account = EAAccount(
   dailyDrawdown: 0,
   openTrades: 0,
   lastHeartbeat: DateTime.fromMillisecondsSinceEpoch(0),
-  serverStatus: 'No recent heartbeat',
+  serverStatus: 'No recent telemetry',
+  metricsKnown: true,
 );
 
 const _owner = AuthUser(
@@ -69,6 +71,8 @@ class StubEA implements EAService, EAControlService {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
   }) async {
     registered = _account.copyWith(riskPercentage: riskPercentage);
     return registered!;
@@ -105,6 +109,8 @@ class _RejectingEA extends StubEA {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
   }) async {
     throw const AuthorizationException();
   }

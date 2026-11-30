@@ -49,8 +49,10 @@ class _MockEAStore {
       dailyDrawdown: 0.7,
       weeklyDrawdown: 1.4,
       openTrades: 2,
+      closedTrades: 14,
       lastHeartbeat: DateTime.now().subtract(const Duration(seconds: 40)),
       serverStatus: 'VPS-LON-02 · Healthy',
+      metricsKnown: true,
     ),
     EAAccount(
       accountId: 'ea_002',
@@ -67,6 +69,7 @@ class _MockEAStore {
       openTrades: 0,
       lastHeartbeat: DateTime.now().subtract(const Duration(hours: 6)),
       serverStatus: 'VPS-JHB-01 · Unreachable',
+      metricsKnown: true,
     ),
   ];
 }
@@ -102,12 +105,15 @@ class MockEAControlService implements EAControlService {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final account = EAAccount(
       accountId: 'ea_${_MockEAStore.instance.accounts.length + 1}',
       nickname: label,
       broker: brokerServer,
+      brokerServer: brokerServer,
       status: EAConnectionStatus.offline,
       tradingEnabled: true,
       riskMode: mode,
@@ -118,7 +124,7 @@ class MockEAControlService implements EAControlService {
       dailyDrawdown: 0,
       openTrades: 0,
       lastHeartbeat: DateTime.fromMillisecondsSinceEpoch(0),
-      serverStatus: 'Awaiting first heartbeat',
+      serverStatus: 'Awaiting first engine telemetry',
     );
     _MockEAStore.instance.accounts[account.accountId] = account;
     return account;

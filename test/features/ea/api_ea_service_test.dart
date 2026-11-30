@@ -119,7 +119,77 @@ void main() {
       final account = (await b.service.listAccounts()).single;
 
       expect(account.status, EAConnectionStatus.offline);
-      expect(account.serverStatus, 'No recent heartbeat');
+      expect(account.serverStatus, 'No recent telemetry');
+    });
+
+    test('an engine telemetry snapshot replaces the zeroed placeholder', () async {
+      final b = await _build();
+      b.mock('GET', '/ea/accounts', (_) => const FakeResponse(
+            statusCode: 200,
+            body: {
+              'data': [
+                {
+                  'id': 'ea_live',
+                  'account_label': 'Friend demo',
+                  'broker': 'Deriv',
+                  'broker_server': 'Deriv-Demo',
+                  'trading_enabled': true,
+                  'risk_mode': 'MODERATE',
+                  'risk_percentage': '0.5',
+                },
+              ],
+            },
+          ),);
+      b.mock('GET', '/ea/accounts/ea_live/status', (_) => FakeResponse(
+            statusCode: 200,
+            body: {
+              'data': {
+                'balance': '98500.00',
+                'equity': '99120.00',
+                'floating_pnl': '620.00',
+                'daily_pl': '620.00',
+                'drawdown_pct': '1.40',
+                'open_trades_count': 1,
+                'closed_trades_count': 3,
+                'locked_reason': 'PAUSED',
+                'last_telemetry_at': DateTime.now().toIso8601String(),
+              },
+            },
+          ),);
+
+      final account = (await b.service.listAccounts()).single;
+      expect(account.metricsKnown, isTrue);
+      expect(account.balance, 98500.00);
+      expect(account.equity, 99120.00);
+      expect(account.dailyProfit, 620.00, reason: 'floating P&L must reach the UI');
+      expect(account.dailyDrawdown, 1.40);
+      expect(account.openTrades, 1);
+      expect(account.closedTrades, 3, reason: 'closed trade history must be visible');
+      expect(account.engineLock, 'PAUSED');
+      expect(account.brokerServer, 'Deriv-Demo');
+      expect(account.status, EAConnectionStatus.online);
+      expect(account.serverStatus, 'Deriv-Demo · PAUSED');
+    });
+
+    test('unreported metrics stay unknown instead of a fabricated $0.00', () async {
+      final b = await _build();
+      b.mock('GET', '/ea/accounts', (_) => const FakeResponse(
+            statusCode: 200,
+            body: {
+              'data': [
+                {'id': 'ea_new', 'account_label': 'Just registered', 'trading_enabled': false, 'risk_mode': 'MODERATE'},
+              ],
+            },
+          ),);
+      b.mock('GET', '/ea/accounts/ea_new/status', (_) => const FakeResponse(
+            statusCode: 200,
+            body: {'data': {'balance': null, 'equity': null, 'open_trades_count': 0}},
+          ),);
+
+      final account = (await b.service.listAccounts()).single;
+      expect(account.metricsKnown, isFalse);
+      expect(account.balance, 0);
+      expect(account.lastHeartbeat.millisecondsSinceEpoch, 0);
     });
 
     test('no accounts registered yields an empty list, not fixture accounts', () async {
@@ -164,6 +234,70 @@ void main() {
       expect(seen[2]['payload'], {'risk_mode': RiskMode.moderate.wireValue});
       expect(seen[3]['payload'], {'risk_percentage': 0.5});
       expect(seen[0]['payload'], isEmpty);
+    });
+  });
+
+  group('ApiEAService.registerAccount — provisioning through the backend', () {
+    test('registration carries the broker server and both risk caps, then starts trading', () async {
+      final b = await _build();
+      final registrations = <Map<String, dynamic>>[];
+      final commands = <Map<String, dynamic>>[];
+
+      b.mock('POST', '/ea/accounts', (options) {
+        registrations.add(Map<String, dynamic>.from(options.data as Map));
+        return const FakeResponse(
+          statusCode: 201,
+          body: {
+            'data': {
+              'id': 'ea_provisioned',
+              'account_label': 'Friend demo',
+              'broker': 'Deriv',
+              'broker_server': 'Deriv-Demo',
+              'trading_enabled': true,
+              'risk_mode': 'MODERATE',
+              'risk_percentage': '0.5',
+            },
+            'gateway': {'provisioned': true, 'engine_account': 'ea_provisioned'},
+          },
+        );
+      });
+      b.mock('POST', '/ea/accounts/ea_provisioned/commands', (options) {
+        commands.add(Map<String, dynamic>.from(options.data as Map));
+        return const FakeResponse(statusCode: 201, body: {'data': {'id': 'cmd_1', 'status': 'EXECUTED'}});
+      });
+      b.mock('GET', '/ea/accounts/ea_provisioned/status', (_) => const FakeResponse(
+            statusCode: 200,
+            body: {'data': {'balance': null, 'equity': null, 'open_trades_count': 0}},
+          ),);
+
+      final created = await b.service.registerAccount(
+        label: 'Friend demo',
+        accountNumber: '1234567',
+        brokerServer: 'Deriv-Demo',
+        platform: TradingPlatform.mt5,
+        mode: RiskMode.moderate,
+        riskPercentage: 0.5,
+        dailyLossCapPct: 2.5,
+        maxDrawdownCapPct: 7.5,
+      );
+
+      expect(registrations, hasLength(1));
+      expect(registrations.single, {
+        'account_label': 'Friend demo',
+        'account_number': '1234567',
+        'broker': 'Deriv-Demo',
+        'broker_server': 'Deriv-Demo',
+        'platform': TradingPlatform.mt5.wireValue,
+        'risk_mode': RiskMode.moderate.wireValue,
+        'risk_percentage': 0.5,
+        'daily_loss_cap_pct': 2.5,
+        'max_dd_cap_pct': 7.5,
+      });
+      expect(commands.map((x) => x['command_type']), ['RESUME_TRADING'],
+          reason: 'provisioning alone never starts trading; an audited command does',);
+      expect(created.accountId, 'ea_provisioned');
+      expect(created.metricsKnown, isFalse,
+          reason: 'a freshly provisioned account has no metrics yet',);
     });
   });
 }

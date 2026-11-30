@@ -18,8 +18,9 @@ abstract class EAAccountService {
 
 abstract class EAControlService {
   /// Enrolls an EA-tracked MT5 account (server-side registration only —
-  /// the app never talks to MT5 itself) and marks trading enabled once the
-  /// backend accepted the registration.
+  /// the app never talks to MT5 itself). The backend persists the risk caps
+  /// and provisions the isolated execution account on the engine service;
+  /// trading starts only after the backend accepts a RESUME_TRADING command.
   Future<EAAccount> registerAccount({
     required String label,
     required String accountNumber,
@@ -27,6 +28,8 @@ abstract class EAControlService {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
   });
 
   Future<void> setTradingEnabled(String accountId, bool enabled);

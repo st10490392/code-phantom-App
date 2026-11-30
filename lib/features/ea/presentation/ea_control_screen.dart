@@ -95,13 +95,18 @@ class _AccountControlCard extends ConsumerWidget {
   final EAAccount account;
   final EAControlService control;
 
-  String get _metrics =>
-      'Balance \$${account.balance.toStringAsFixed(2)} · '
-      'Equity \$${account.equity.toStringAsFixed(2)} · '
-      'Floating ${account.dailyProfit >= 0 ? '+' : ''}'
-      '\$${account.dailyProfit.toStringAsFixed(2)} · '
-      'Open ${account.openTrades} · '
-      'Risk ${account.riskPercentage.toStringAsFixed(2)}%';
+  String get _metrics {
+    if (!account.metricsKnown) {
+      return 'Awaiting engine telemetry — no figures are estimated.';
+    }
+    final lock = account.engineLock == null ? 'trading' : 'locked: ${account.engineLock}';
+    return 'Balance \$${account.balance.toStringAsFixed(2)} · '
+        'Equity \$${account.equity.toStringAsFixed(2)} · '
+        'Floating ${account.dailyProfit >= 0 ? '+' : ''}'
+        '\$${account.dailyProfit.toStringAsFixed(2)} · '
+        'Open ${account.openTrades} · Closed ${account.closedTrades} · '
+        'Risk ${account.riskPercentage.toStringAsFixed(2)}% · ${lock}';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -250,10 +255,15 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
     final accountNumber = _accountNumber.text.trim();
     final server = _brokerServer.text.trim();
     final risk = _percent(_risk);
+    final dailyCap = _percent(_dailyCap);
+    final drawdownCap = _percent(_drawdownCap);
     if (label.isEmpty || accountNumber.isEmpty || server.isEmpty ||
-        risk < 0.01 || risk > 100) {
-      setState(() => _error = 'Label, MT5 account ID, broker server and a '
-          'risk % between 0.01 and 100 are required.',);
+        risk < 0.01 || risk > 100 || dailyCap < 0.1 || dailyCap > 2.5 ||
+        drawdownCap < 0.1 || drawdownCap > 7.5) {
+      setState(() => _error = 'Label, MT5 account ID, broker server, a risk % '
+          'between 0.01 and 100, a daily loss cap up to 2.5% and a drawdown '
+          'cap up to 7.5% are required — the engine refuses anything beyond '
+          'those limits.');
       return;
     }
     setState(() {
@@ -268,6 +278,8 @@ class _SetupSheetState extends ConsumerState<_SetupSheet> {
         platform: TradingPlatform.mt5,
         mode: _mode,
         riskPercentage: risk,
+        dailyLossCapPct: dailyCap,
+        maxDrawdownCapPct: drawdownCap,
       );
       if (!mounted) return;
       Navigator.of(context).pop(created);
