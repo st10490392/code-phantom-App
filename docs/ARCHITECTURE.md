@@ -106,7 +106,14 @@ All models are `freezed` classes with `fromJson`/`toJson`; enums use
 - **EAAccount**: `accountId, nickname, broker, status(ONLINE/OFFLINE),
   tradingEnabled, riskMode(STANDARD/PROP_FIRM/AGGRESSIVE), riskPercentage,
   balance, equity, dailyProfit, dailyDrawdown, weeklyDrawdown?, openTrades,
-  lastHeartbeat, serverStatus`.
+  closedTrades, brokerServer?, engineLock?, metricsKnown, lastHeartbeat,
+  serverStatus`. Metrics come from the backend's mirrored engine snapshot
+  (`GET /ea/accounts/:id/status`), never from a local estimate: `metricsKnown`
+  is false until the engine has reported them, and the UI shows `—`.
+  `engineLock` is the engine's own reason (`PAUSED`, `DAILY_LOSS`,
+  `MAX_DRAWDOWN`, `EMERGENCY`) and cannot be cleared by an app command.
+  Registration provisions the account server-side with its risk caps; the app
+  never talks to MT5 or a broker.
 - **ClientProfile**: `userId, name, email, status, joinedAt, lastLoginAt,
   servicePermissions(PermissionSet), licenceStatus, licenceExpiry?,
   registeredDevices[]`.
