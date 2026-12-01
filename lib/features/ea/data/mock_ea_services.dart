@@ -39,6 +39,9 @@ class _MockEAStore {
       accountId: 'ea_001',
       nickname: 'FTMO Challenge #1',
       broker: 'FTMO',
+      brokerServer: 'FTMO-Demo',
+      accountKind: EaAccountKind.demo,
+      gatewayStatus: EaGatewayStatus.provisioned,
       status: EAConnectionStatus.online,
       tradingEnabled: true,
       riskMode: RiskMode.prop,
@@ -48,16 +51,27 @@ class _MockEAStore {
       dailyProfit: 125,
       dailyDrawdown: 0.7,
       weeklyDrawdown: 1.4,
+      dailyLossPct: 0.7,
+      drawdownPct: 1.4,
+      dailyLossCapPct: 2.5,
+      maxDrawdownCapPct: 7.5,
       openTrades: 2,
       closedTrades: 14,
       lastHeartbeat: DateTime.now().subtract(const Duration(seconds: 40)),
+      heartbeatAgeSeconds: 40,
       serverStatus: 'VPS-LON-02 · Healthy',
       metricsKnown: true,
+      positions: const [],
+      tradeHistory: const [],
     ),
     EAAccount(
       accountId: 'ea_002',
       nickname: 'Live — Personal',
       broker: 'IC Markets',
+      brokerServer: 'ICMarketsSC-Live',
+      accountKind: EaAccountKind.live,
+      gatewayStatus: EaGatewayStatus.unavailable,
+      gatewayReason: 'Demo server required',
       status: EAConnectionStatus.offline,
       tradingEnabled: false,
       riskMode: RiskMode.moderate,
@@ -66,6 +80,10 @@ class _MockEAStore {
       equity: 4110,
       dailyProfit: -90,
       dailyDrawdown: 2.1,
+      dailyLossPct: 2.1,
+      drawdownPct: 3.4,
+      dailyLossCapPct: 1.5,
+      maxDrawdownCapPct: 6.0,
       openTrades: 0,
       lastHeartbeat: DateTime.now().subtract(const Duration(hours: 6)),
       serverStatus: 'VPS-JHB-01 · Unreachable',
@@ -114,10 +132,21 @@ class MockEAControlService implements EAControlService {
       nickname: label,
       broker: brokerServer,
       brokerServer: brokerServer,
+      accountKind: EaAccountKind.fromServer(brokerServer),
+      // Mock mirrors the engine's demo-only rule so the UI can show a refused
+      // live enrollment without a backend.
+      gatewayStatus: EaAccountKind.fromServer(brokerServer) == EaAccountKind.live
+          ? EaGatewayStatus.unavailable
+          : EaGatewayStatus.provisioned,
+      gatewayReason: EaAccountKind.fromServer(brokerServer) == EaAccountKind.live
+          ? 'Demo server required'
+          : null,
       status: EAConnectionStatus.offline,
       tradingEnabled: true,
       riskMode: mode,
       riskPercentage: riskPercentage,
+      dailyLossCapPct: dailyLossCapPct,
+      maxDrawdownCapPct: maxDrawdownCapPct,
       balance: 0,
       equity: 0,
       dailyProfit: 0,
@@ -128,6 +157,40 @@ class MockEAControlService implements EAControlService {
     );
     _MockEAStore.instance.accounts[account.accountId] = account;
     return account;
+  }
+
+  @override
+  Future<EAAccount> provisionAccount(String accountId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _MockEAStore.instance.accounts[accountId];
+    if (current == null) throw StateError('EA account $accountId not found');
+    final refreshed = current.copyWith(
+      gatewayStatus: current.accountKind == EaAccountKind.live
+          ? EaGatewayStatus.unavailable
+          : EaGatewayStatus.provisioned,
+      gatewayReason: current.accountKind == EaAccountKind.live
+          ? 'Demo server required'
+          : null,
+    );
+    _MockEAStore.instance.update(accountId, (_) => refreshed);
+    return refreshed;
+  }
+
+  @override
+  Future<EAAccount> updateRiskCaps(
+    String accountId, {
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _MockEAStore.instance.accounts[accountId];
+    if (current == null) throw StateError('EA account $accountId not found');
+    final updated = current.copyWith(
+      dailyLossCapPct: dailyLossCapPct,
+      maxDrawdownCapPct: maxDrawdownCapPct,
+    );
+    _MockEAStore.instance.update(accountId, (_) => updated);
+    return updated;
   }
 
   @override

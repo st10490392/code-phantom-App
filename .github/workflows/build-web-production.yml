@@ -1,0 +1,97 @@
+name: Build Web Production
+
+# Builds the CodePhantom web app (Flutter web / PWA) against the PRODUCTION
+# backend and uploads it as an artifact, so the bundle can be hosted on the
+# company website (alongside the Android APK download) or deployed to a
+# production Railway service from deploy/web/Dockerfile.
+#
+# Manual-run only, and guarded by the "production" GitHub Environment: like
+# android-release.yml, a production bundle is never produced by an
+# unreviewed push. Only public configuration is used; no secrets are available
+# to this workflow.
+#
+# Required on the "production" Environment (Settings -> Environments):
+#   vars: API_BASE_URL       https://<production backend>/api/v1
+#   vars: AUTH_REDIRECT_URL  https://<production web host>/auth/callback (optional)
+#   vars: SCANNER_REVIEW_ACTIONS  true|false (optional, default false)
+# See docs/WEB.md ("Building for each environment", "Hosting the build").
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-web-production-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ENV: production
+  API_BASE_URL: ${{ vars.API_BASE_URL }}
+  AUTH_REDIRECT_URL: ${{ vars.AUTH_REDIRECT_URL }}
+  SCANNER_REVIEW_ACTIONS: ${{ vars.SCANNER_REVIEW_ACTIONS || 'false' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse a staging-shaped backend URL
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::API_BASE_URL(var) is not set on the production environment"
+            exit 1
+          fi
+          case "$API_BASE_URL" in
+            *staging*|*stage*) echo "::error::A production web build cannot use a staging API_BASE_URL"; exit 1 ;;
+          esac
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.5"
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Check public build configuration
+        run: sh deploy/web/check_build_config.sh
+
+      - name: Build production web app
+        env:
+          AUTH_REDIRECT_URL: ${{ vars.AUTH_REDIRECT_URL }}
+          SCANNER_REVIEW_ACTIONS: ${{ vars.SCANNER_REVIEW_ACTIONS || 'false' }}
+        run: |
+          args="--dart-define=APP_ENV=$APP_ENV"
+          args="$args --dart-define=API_BASE_URL=$API_BASE_URL"
+          args="$args --dart-define=SCANNER_REVIEW_ACTIONS=${SCANNER_REVIEW_ACTIONS:-false}"
+          if [ -n "$AUTH_REDIRECT_URL" ]; then
+            args="$args --dart-define=AUTH_REDIRECT_URL=$AUTH_REDIRECT_URL"
+          fi
+          flutter build web --release --no-web-resources-cdn $args
+
+      - name: No source maps in the published bundle
+        run: |
+          find build/web -name '*.map' -delete
+          test -z "$(find build/web -name '*.map')"
+
+      - name: Verify the bundle carries the PWA shell
+        run: |
+          test -f build/web/manifest.json
+          test -f build/web/flutter_bootstrap.js
+          test -f build/web/cp_sw.js
+          test -f build/web/offline.html
+          grep -q '"name": "CodePhantom"' build/web/manifest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codephantom-web-production
+          path: build/web
+          if-no-files-found: error
+          retention-days: 7

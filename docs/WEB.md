@@ -127,6 +127,38 @@ The container is nginx serving the build with:
 `.github/workflows/build-web-staging.yml` builds the same staging bundle in CI
 (analyze, test, config check, build, no source maps) and uploads it as an
 artifact. `flutter-ci.yml` also checks that the web target compiles.
+`.github/workflows/build-web-production.yml` builds the production bundle
+(manual run, guarded by the "production" GitHub Environment, `API_BASE_URL`
+taken from that Environment's vars) and uploads `build/web` as an artifact.
+
+## Hosting the bundle on the company website
+
+The production artifact is a plain static bundle, so it can be served from the
+company website instead of a Railway service — which is how iOS and desktop
+users get the PWA next to the Android APK download:
+
+1. Run **Build Web Production**, download the `codephantom-web-production`
+   artifact and copy its contents into the site's web root. Nothing in the
+   bundle is secret: the compiled-in values are `APP_ENV`, `API_BASE_URL` and
+   optionally `AUTH_REDIRECT_URL` / `SCANNER_REVIEW_ACTIONS`.
+2. The host must do the same three things as
+   `deploy/web/nginx.conf.template`:
+   - **SPA fallback** — a path with no matching file serves `index.html`, so
+     `/login`, `/auth/callback` and `/scanner/setup/42` survive a refresh or a
+     pasted link;
+   - **CSP** — `script-src 'self' 'wasm-unsafe-eval'`,
+     `connect-src 'self' https://<production backend>` (the backend origin must
+     be allowed or every API call is blocked), `manifest-src 'self'`,
+     `frame-ancestors 'none'`;
+   - `Cache-Control: no-cache` so a new deploy is picked on the next load.
+3. Serve over HTTPS only: the service worker registers only in a secure
+   context, so an HTTP host loses installability and the offline page.
+4. Add `https://<web host>/auth/callback` to the production backend's
+   `AUTH_REDIRECT_ALLOWLIST` and to Supabase's redirect URLs, and add the
+   origin to its `CORS_ALLOWED_ORIGINS`.
+5. `flutter build web --release --no-web-resources-cdn` locally produces the
+   same bundle; delete any `*.map` before publishing.
+
 
 ## CORS
 

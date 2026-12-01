@@ -171,7 +171,7 @@ void main() {
       expect(account.serverStatus, 'Deriv-Demo · PAUSED');
     });
 
-    test('unreported metrics stay unknown instead of a fabricated $0.00', () async {
+    test('unreported metrics stay unknown instead of a fabricated \$0.00', () async {
       final b = await _build();
       b.mock('GET', '/ea/accounts', (_) => const FakeResponse(
             statusCode: 200,

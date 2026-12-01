@@ -97,6 +97,27 @@ class StubEA implements EAService, EAControlService {
   @override
   Future<void> setRiskPercentage(String accountId, double percentage) async =>
       commands.add('RISK');
+
+  /// Caps are engine-side limits: the stub records the re-sync the backend
+  /// performs after persisting them.
+  @override
+  Future<EAAccount> updateRiskCaps(
+    String accountId, {
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
+  }) async {
+    commands.add('CAPS');
+    return _account.copyWith(
+      dailyLossCapPct: dailyLossCapPct,
+      maxDrawdownCapPct: maxDrawdownCapPct,
+    );
+  }
+
+  @override
+  Future<EAAccount> provisionAccount(String accountId) async {
+    commands.add('PROVISION');
+    return _account.copyWith(gatewayReason: null);
+  }
 }
 
 class _RejectingEA extends StubEA {

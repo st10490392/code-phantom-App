@@ -21,6 +21,8 @@ abstract class EAControlService {
   /// the app never talks to MT5 itself). The backend persists the risk caps
   /// and provisions the isolated execution account on the engine service;
   /// trading starts only after the backend accepts a RESUME_TRADING command.
+  /// Demo and live servers are both accepted; the engine decides whether a
+  /// live server is allowed and the returned account reports that verdict.
   Future<EAAccount> registerAccount({
     required String label,
     required String accountNumber,
@@ -28,6 +30,17 @@ abstract class EAControlService {
     required TradingPlatform platform,
     required RiskMode mode,
     required double riskPercentage,
+    required double dailyLossCapPct,
+    required double maxDrawdownCapPct,
+  });
+
+  /// Re-sync the engine binding after a refusal or an outage.
+  Future<EAAccount> provisionAccount(String accountId);
+
+  /// Persist new risk caps and re-sync the engine binding. The engine, not
+  /// the device, enforces them.
+  Future<EAAccount> updateRiskCaps(
+    String accountId, {
     required double dailyLossCapPct,
     required double maxDrawdownCapPct,
   });
