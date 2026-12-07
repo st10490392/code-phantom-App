@@ -4,31 +4,12 @@ The CodePhantom Technologies mobile platform — Android-first, iOS-ready
 Flutter app for Scanner setups, Signals, EA monitoring, Client
 administration, Licence management and Notifications.
 
-**Phase 1** (this repo, current state): architecture, design system,
-navigation, role/permission system, and every module's UI/UX wired to
-**mock services behind clean interfaces**, plus the native Android/iOS
-platform projects. No real backend, no real Scanner or EA connection, no
-real WhatsApp/Telegram integration — see
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full proposal and the
-phase roadmap.
+## Current state
 
-## Verified build status
-
-Unlike the very first commit on this branch (written blind, without a
-working Flutter SDK in that sandbox), every commit since has been verified
-against Flutter 3.47.5 stable:
-
-- `flutter pub get` — resolves cleanly.
-- `flutter analyze` — **0 issues.**
-- `flutter test` — **49/49 passing** (permissions, mock auth, scanner/signal
-  workflow transitions, licence logic, module visibility, navigation
-  authorization/route guards, and dashboard filtering by permission).
-- `android/` and `ios/` platform projects are committed (generated via
-  `flutter create .`, org `dev.codephantom`).
-
-Not yet run in this environment: `flutter run` / `flutter build apk` against
-a real device or emulator (no Android SDK or Chrome installed in this
-sandbox) — see "Known gaps" below.
+Sign-in and account flows, scanner, signals and read-only EA monitoring use the
+real backend. Notifications, client administration and licence administration
+still use mock services. See [`CURRENT_STATE.md`](CURRENT_STATE.md) for the
+status of each module (dated 27 September 2026).
 
 ## First-time setup
 
@@ -56,10 +37,11 @@ sandbox) — see "Known gaps" below.
    flutter run
    ```
 
-## Mock login accounts (development only)
+## Mock login accounts (mock mode only)
 
+For tests and demos in mock mode; these are not real accounts.
 Shown in-app on the login screen too. **Never use this pattern for real
-credentials** — Phase 2 replaces `MockAuthService` with a real backend.
+credentials.**
 
 | Role | Email | Password |
 |---|---|---|
@@ -152,26 +134,6 @@ For Play Store distribution, prefer an app bundle instead:
 ```bash
 flutter build appbundle --release
 ```
-
-## Known gaps / explicitly out of scope for Phase 1
-
-- No real network layer (`dio`) is wired in yet — see "Where future API
-  integrations go" above.
-- No push notifications (FCM) — `NotificationService` is stream-based
-  specifically so this is additive later.
-- Launcher icons are still Flutter's default asset — swapping in
-  `assets/brand/mark.png` needs per-density icon generation
-  (`flutter_launcher_icons` or manual export), not done yet.
-- No tablet nav rail — `AppShell` currently renders the phone bottom-nav
-  bar at every width; a `NavigationRail` breakpoint for tablets (mentioned
-  in `docs/ARCHITECTURE.md` §6) is deferred.
-- Not run in this environment: `flutter run` / `flutter build apk` against
-  a real device or emulator — no Android SDK or Chrome installed in this
-  sandbox. `flutter analyze` and `flutter test` **have** been run and pass
-  (see "Verified build status" above).
-- Licence keys are **visual mocks only** (`CPT-SCN-7F4K-92MQ-X81P` format) —
-  never treat them as secure. Real key generation/validation must happen
-  server-side.
 
 ## Security principles (see `docs/ARCHITECTURE.md` §8 for detail)
 
