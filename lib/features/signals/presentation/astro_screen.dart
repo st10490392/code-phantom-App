@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/permissions/permission.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../ea/presentation/mt5_cloud_accounts_screen.dart';
 import '../data/astro_feed.dart';
 
 final _astroApi = Provider((ref) => AstroFeedApi(ref.watch(apiClientProvider)));
@@ -80,6 +81,13 @@ class _AstroScreenState extends ConsumerState<AstroScreen> {
     final canControl = ref.watch(hasPermissionProvider(Permission.eaControl));
     return Scaffold(
       appBar: AppBar(title: const Text('ASTRO'), actions: [
+        IconButton(
+          tooltip: 'Cloud MT5 accounts',
+          icon: const Icon(Icons.cloud_outlined),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const Mt5CloudAccountsScreen()),
+          ),
+        ),
         IconButton(onPressed: _refresh, tooltip: 'Refresh', icon: const Icon(Icons.refresh)),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
