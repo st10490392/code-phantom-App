@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../domain/signal.dart';
+import 'astro_screen.dart';
 import 'signals_providers.dart';
 import 'widgets/signal_card.dart';
 
@@ -16,6 +17,15 @@ class SignalsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Signals'),
+          actions: [
+            IconButton(
+              tooltip: 'ASTRO signals and accounts',
+              icon: const Icon(Icons.insights),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AstroScreen()),
+              ),
+            ),
+          ],
           bottom: const TabBar(
             isScrollable: true,
             tabs: [
