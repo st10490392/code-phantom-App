@@ -78,6 +78,8 @@ class _OwnerSession implements AuthService {
 void main() {
   testWidgets('signed-in owner can reach ASTRO and Cloud MT5 from Home',
       (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
