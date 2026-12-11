@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/astro-mobile-signals, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.5"
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test/mt5_cloud_accounts_test.dart
+
+      - name: Build release APK for staging
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        shell: bash
+        run: |
+          args=(--release --dart-define=APP_ENV=staging)
+          if [[ -n "$API_BASE_URL" ]]; then
+            args+=("--dart-define=API_BASE_URL=$API_BASE_URL")
+          fi
+          flutter build apk "${args[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-phantom-mobile-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
