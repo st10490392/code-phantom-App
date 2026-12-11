@@ -12,9 +12,9 @@ import 'package:code_phantom_app/features/auth/domain/auth_session.dart';
 import 'package:code_phantom_app/features/auth/domain/auth_user.dart';
 import 'package:code_phantom_app/features/auth/presentation/auth_providers.dart';
 
-import '../lib/core/network/api_client.dart';
-import '../lib/features/ea/data/mt5_cloud_accounts.dart';
-import '../lib/features/ea/presentation/mt5_cloud_accounts_screen.dart';
+import 'package:code_phantom_app/core/network/api_client.dart';
+import 'package:code_phantom_app/features/ea/data/mt5_cloud_accounts.dart';
+import 'package:code_phantom_app/features/ea/presentation/mt5_cloud_accounts_screen.dart';
 
 const fixture = <String, dynamic>{
   'id': 'fixture', 'account_label': 'Demo fixture', 'mt5_login': '12345678',
