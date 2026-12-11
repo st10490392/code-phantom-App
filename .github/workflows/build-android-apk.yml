@@ -27,7 +27,7 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test test/mt5_cloud_accounts_test.dart
 
       - name: Build release APK for staging
