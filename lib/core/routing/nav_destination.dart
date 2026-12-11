@@ -11,6 +11,7 @@ class NavDestination {
     required this.icon,
     required this.selectedIcon,
     this.permission,
+    this.ownerOnly = false,
   });
 
   final String path;
@@ -18,6 +19,7 @@ class NavDestination {
   final IconData icon;
   final IconData selectedIcon;
   final Permission? permission;
+  final bool ownerOnly;
 }
 
 const List<NavDestination> primaryNavDestinations = [
@@ -46,6 +48,7 @@ const List<NavDestination> primaryNavDestinations = [
     label: 'ASTRO',
     icon: Icons.auto_awesome_outlined,
     selectedIcon: Icons.auto_awesome,
+    ownerOnly: true,
     permission: Permission.signalsAccess,
   ),
   NavDestination(
@@ -86,6 +89,7 @@ const List<NavDestination> primaryNavDestinations = [
 /// same filter.
 List<NavDestination> visibleNavDestinationsFor(AuthUser? user) {
   return primaryNavDestinations.where((d) {
+    if (d.ownerOnly) return user?.isOwner == true;
     if (d.permission == null) return true;
     if (user == null) return false;
     if (user.isOwner) return true;

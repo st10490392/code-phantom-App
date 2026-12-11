@@ -84,7 +84,15 @@ class _AstroScreenState extends ConsumerState<AstroScreen> {
       appBar: AppBar(title: const Text('ASTRO'), actions: [
         IconButton(onPressed: _refresh, tooltip: 'Refresh', icon: const Icon(Icons.refresh)),
       ]),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _refresh();
+          await ref.read(_signals(_symbol).future);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
         if (canAccessEa) const Mt5CloudAccountsLink(),
         if (canAccessEa) ref.watch(_accounts).when(
           loading: () => const LinearProgressIndicator(),
@@ -124,14 +132,16 @@ class _AstroScreenState extends ConsumerState<AstroScreen> {
           data: (signals) => signals.isEmpty ? [const Text('No signals')] : signals.map((s) =>
             Card(child: ListTile(
               title: Text('${s.symbol} · ${s.direction.name} · ${s.timeframe}'),
-              subtitle: Text('${s.sleeve} · ${s.gateScore}/7 · ${s.promotionStatus}\n'
+              subtitle: Text('${s.sleeve} · ${s.sessionTag ?? 'Session unavailable'} · ${s.gateScore}/7 · ${s.promotionStatus}\n'
                 '${s.biasSummary}\n'
                 'Entry ${s.entryZone?.join(" – ") ?? "—"} · SL ${s.stopLoss ?? "—"} · '
                 'TP ${s.takeProfit ?? "—"} · R:R ${s.rrRatio ?? "—"}'),
             )),
           ).toList(),
         ),
-      ]),
+          ],
+        ),
+      ),
     );
   }
 }

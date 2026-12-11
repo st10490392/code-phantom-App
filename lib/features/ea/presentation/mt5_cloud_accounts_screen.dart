@@ -171,7 +171,7 @@ class _Mt5ConnectSheetState extends State<Mt5ConnectSheet> {
   final _risk = TextEditingController(text: '1.0');
   final _loss = TextEditingController(text: '3.0');
   final _symbols = TextEditingController();
-  String _server = 'Deriv-Demo';
+  final _server = TextEditingController(text: 'Deriv-Demo');
   bool _hidden = true;
   bool _busy = false;
   String? _error;
@@ -179,7 +179,7 @@ class _Mt5ConnectSheetState extends State<Mt5ConnectSheet> {
   @override
   void dispose() {
     _password.clear();
-    for (final controller in [_label, _login, _password, _risk, _loss, _symbols]) {
+    for (final controller in [_label, _login, _password, _server, _risk, _loss, _symbols]) {
       controller.dispose();
     }
     super.dispose();
@@ -191,7 +191,7 @@ class _Mt5ConnectSheetState extends State<Mt5ConnectSheet> {
     try {
       final pending = widget.service.registerAccount(
         accountLabel: _label.text.trim(), mt5Login: _login.text.trim(), mt5Password: _password.text,
-        brokerServer: _server, riskPerTradePct: double.parse(_risk.text),
+        brokerServer: _server.text.trim(), accountMode: 'DEMO', riskPerTradePct: double.parse(_risk.text),
         maxDailyLossPct: double.parse(_loss.text),
         allowedSymbols: _symbols.text.split(',').map((value) => value.trim())
             .where((value) => value.isNotEmpty).toSet().toList(),
@@ -244,11 +244,21 @@ class _Mt5ConnectSheetState extends State<Mt5ConnectSheet> {
           icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
         )),
         validator: (v) => v == null || v.isEmpty ? 'Enter the MT5 password' : null),
-      DropdownButtonFormField<String>(value: _server,
-        decoration: const InputDecoration(labelText: 'Broker Server'),
-        items: const ['Deriv-Demo', 'Deriv-Server'].map((s) =>
-          DropdownMenuItem(value: s, child: Text(s))).toList(),
-        onChanged: _busy ? null : (s) { if (s != null) setState(() => _server = s); }),
+      TextFormField(
+        controller: _server,
+        enabled: !_busy,
+        maxLength: 128,
+        decoration: const InputDecoration(labelText: 'Demo Broker Server'),
+        validator: (value) =>
+            value == null || value.trim().isEmpty ? 'Enter a broker server' : null,
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ActionChip(
+          label: const Text('Deriv-Demo'),
+          onPressed: _busy ? null : () => _server.text = 'Deriv-Demo',
+        ),
+      ),
       _percent(_risk, 'Risk per Trade (%)', 0.1),
       _percent(_loss, 'Max Daily Loss (%)', 0.5),
       TextFormField(controller: _symbols, enabled: !_busy,

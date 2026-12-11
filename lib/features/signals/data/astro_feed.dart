@@ -7,6 +7,7 @@ class AstroSignal {
         assetClass = json['asset_class'] as String,
         sleeve = json['sleeve'] as String,
         timeframe = json['timeframe'] as String,
+        sessionTag = json['session_tag'] as String?,
         direction = AstroDirection.values.byName(json['direction'] as String),
         biasSummary = json['bias_summary'] as String,
         entryZone = (json['entry_zone'] as List?)?.cast<num>(),
@@ -20,6 +21,7 @@ class AstroSignal {
 
   final String signalId, symbol, assetClass, sleeve, timeframe, biasSummary;
   final AstroDirection direction;
+  final String? sessionTag;
   final List<num>? entryZone;
   final num? stopLoss, takeProfit, rrRatio;
   final int gateScore;

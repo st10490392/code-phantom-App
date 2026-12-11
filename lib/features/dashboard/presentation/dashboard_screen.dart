@@ -54,7 +54,7 @@ class DashboardScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _Header(name: user?.displayName ?? 'there'),
-          if (hasSignalsAccess)
+          if (user?.isOwner == true)
             Card(
               child: ListTile(
                 leading: const Icon(Icons.auto_awesome_outlined),
@@ -63,7 +63,7 @@ class DashboardScreen extends ConsumerWidget {
                 onTap: () => context.go('/astro'),
               ),
             ),
-          if (hasEaAccess) const Mt5CloudAccountsLink(),
+          if (user?.isOwner == true) const Mt5CloudAccountsLink(),
           const SizedBox(height: AppSpacing.xl),
           if (hasScannerAccess) ...[
             Text('Scanner', style: Theme.of(context).textTheme.titleMedium),

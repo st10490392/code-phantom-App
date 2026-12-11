@@ -156,17 +156,19 @@ void main() {
     await tapRegister();
     expect(find.text('Enter the MT5 password'), findsOneWidget);
     expect(client.path, isNull);
-    for (final entry in {0: 'Demo', 1: '123', 2: 'fixture-password', 3: '5.1'}.entries) {
+    for (final entry in {0: 'Demo', 1: '123', 2: 'fixture-password', 3: 'Broker-Custom', 4: '5.1'}.entries) {
       await tester.ensureVisible(fields.at(entry.key));
       await tester.enterText(fields.at(entry.key), entry.value);
     }
     await tapRegister();
     expect(find.text('Enter 0.1–5.0%'), findsOneWidget);
-    await tester.ensureVisible(fields.at(3));
-    await tester.enterText(fields.at(3), '1.0');
+    await tester.ensureVisible(fields.at(4));
+    await tester.enterText(fields.at(4), '1.0');
     await tapRegister();
     expect(client.path, '/mt5-accounts');
     expect(client.body?['mt5_password'], 'fixture-password');
+    expect(client.body?['broker_server'], 'Broker-Custom');
+    expect(client.body?['account_mode'], 'DEMO');
     expect(tester.widget<EditableText>(find.byType(EditableText).at(2)).controller.text, isEmpty);
     client.pending!.completeError(StateError('fixture failure'));
     await tester.pumpAndSettle();

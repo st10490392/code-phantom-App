@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../domain/ea_account.dart';
 import '../domain/ea_enums.dart';
 import 'ea_providers.dart';
@@ -36,10 +37,11 @@ class EADashboardScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Mt5CloudAccountsLink(),
-          ),
+          if (ref.watch(currentUserProvider)?.isOwner == true)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Mt5CloudAccountsLink(),
+            ),
           Expanded(child: accountAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: 'Could not load EA account.\n$e'),

@@ -66,7 +66,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loggingIn || atSplash || atRoot) return returnTo ?? '/dashboard';
 
       final user = authState.user;
-      final gate = permissionForPath(state.matchedLocation);
+      final path = state.matchedLocation;
+      if (user?.isOwner != true && (path == '/astro' || path == '/ea/cloud-mt5')) {
+        return '/dashboard';
+      }
+      final gate = permissionForPath(path);
       if (gate != null && user != null && !user.isOwner && !user.permissions.has(gate)) {
         return '/dashboard';
       }
