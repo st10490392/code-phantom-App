@@ -72,25 +72,28 @@ void main() {
       body: Mt5ConnectSheet(service: Mt5CloudAccountService(client)),
     )));
     final fields = find.byType(TextFormField);
-    final submit = find.text('Register');
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
-    await tester.pump();
+    final submit = find.widgetWithText(FilledButton, 'Register');
+    Future<void> tapRegister() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit.hitTestable());
+      await tester.pump();
+    }
+
+    await tapRegister();
     expect(find.text('Enter the MT5 password'), findsOneWidget);
     expect(client.path, isNull);
     for (final entry in {0: 'Demo', 1: '123', 2: 'fixture-password', 3: '5.1'}.entries) {
       await tester.ensureVisible(fields.at(entry.key));
       await tester.enterText(fields.at(entry.key), entry.value);
     }
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
-    await tester.pump();
+    await tapRegister();
     expect(find.text('Enter 0.1–5.0%'), findsOneWidget);
     await tester.ensureVisible(fields.at(3));
     await tester.enterText(fields.at(3), '1.0');
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
-    await tester.pump();
+    await tapRegister();
     expect(client.path, '/mt5-accounts');
     expect(client.body?['mt5_password'], 'fixture-password');
     expect(tester.widget<EditableText>(find.byType(EditableText).at(2)).controller.text, isEmpty);
