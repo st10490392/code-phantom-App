@@ -78,8 +78,9 @@ class _OwnerSession implements AuthService {
 void main() {
   testWidgets('signed-in owner can reach ASTRO and Cloud MT5 from Home',
       (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 900);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -99,11 +100,10 @@ void main() {
 
     await settleRoute();
     expect(find.text('Welcome back'), findsOneWidget);
+    final navigation = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(
-      find.byWidgetPredicate(
-        (widget) => widget is NavigationDestination && widget.label == 'ASTRO',
-      ),
-      findsOneWidget,
+      navigation.destinations.whereType<NavigationDestination>().map((item) => item.label),
+      contains('ASTRO'),
     );
     final cloudLink = find.widgetWithText(ListTile, 'Cloud MT5 (Auto-Trade)');
     expect(cloudLink, findsOneWidget);

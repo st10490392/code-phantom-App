@@ -109,21 +109,25 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              BrandAssets.appName.toUpperCase(),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    letterSpacing: 2,
-                    color: AppColors.mutedText,
-                  ),
-            ),
-            Text(
-              BrandAssets.tagline,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
-            ),
-          ],
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                BrandAssets.appName.toUpperCase(),
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      letterSpacing: 2,
+                      color: AppColors.mutedText,
+                    ),
+              ),
+              Text(
+                BrandAssets.tagline,
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
+              ),
+            ],
+          ),
         ),
       ],
     );
