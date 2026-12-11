@@ -3,6 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:code_phantom_app/core/config/app_environment.dart';
+import 'package:code_phantom_app/core/permissions/app_role.dart';
+import 'package:code_phantom_app/core/permissions/permission_set.dart';
+import 'package:code_phantom_app/core/routing/app_router.dart';
+import 'package:code_phantom_app/features/auth/data/auth_service.dart';
+import 'package:code_phantom_app/features/auth/domain/auth_session.dart';
+import 'package:code_phantom_app/features/auth/domain/auth_user.dart';
+import 'package:code_phantom_app/features/auth/presentation/auth_providers.dart';
 
 import '../lib/core/network/api_client.dart';
 import '../lib/features/ea/data/mt5_cloud_accounts.dart';
@@ -25,7 +33,7 @@ class FakeClient implements ApiClient {
   @override
   Future<Map<String, dynamic>> get(String path, {
     bool requiresAuth = true, Map<String, dynamic>? query,
-  }) async => {'data': [account]};
+  }) async => {'data': path == '/mt5-accounts' ? [account] : []};
 
   @override
   Future<Map<String, dynamic>> post(String path, {
@@ -49,7 +57,68 @@ class FakeClient implements ApiClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _OwnerSession implements AuthService {
+  @override
+  Future<AuthSession?> restoreSession() async => AuthSession(
+    user: const AuthUser(
+      id: 'owner',
+      email: 'owner@example.invalid',
+      displayName: 'Owner',
+      role: AppRole.owner,
+      permissions: PermissionSet.none,
+    ),
+    accessToken: 'fixture-token',
+    expiresAt: DateTime.now().add(const Duration(hours: 1)),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  testWidgets('signed-in owner can reach ASTRO and Cloud MT5 from Home',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appEnvironmentProvider.overrideWithValue(AppEnvironment.mock),
+          authServiceProvider.overrideWithValue(_OwnerSession()),
+          apiClientProvider.overrideWithValue(FakeClient()),
+        ],
+        child: Consumer(builder: (context, ref, child) {
+          return MaterialApp.router(routerConfig: ref.watch(appRouterProvider));
+        },),
+      ),
+    );
+    Future<void> settleRoute() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await settleRoute();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is NavigationDestination && widget.label == 'ASTRO',
+      ),
+      findsOneWidget,
+    );
+    final cloudLink = find.widgetWithText(ListTile, 'Cloud MT5 (Auto-Trade)');
+    expect(cloudLink, findsOneWidget);
+    await tester.tap(cloudLink.hitTestable());
+    await settleRoute();
+    expect(find.byType(Mt5CloudAccountsScreen), findsOneWidget);
+    expect(find.text('Add MT5 Account'), findsOneWidget);
+
+    await tester.pageBack();
+    await settleRoute();
+    await tester.tap(find.widgetWithText(ListTile, 'ASTRO').hitTestable());
+    await settleRoute();
+    await tester.tap(cloudLink.hitTestable());
+    await settleRoute();
+    expect(find.byType(Mt5CloudAccountsScreen), findsOneWidget);
+  });
+
   test('maps numeric telemetry and masks the login', () async {
     final accounts = await Mt5CloudAccountService(FakeClient()).fetchAccounts();
     expect(accounts.single.balance, 123.45);

@@ -18,6 +18,8 @@ import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/ea/presentation/ea_control_screen.dart';
 import '../../features/ea/presentation/ea_dashboard_screen.dart';
+import '../../features/ea/presentation/mt5_cloud_accounts_screen.dart';
+import '../../features/signals/presentation/astro_screen.dart';
 
 import '../../features/licences/presentation/licence_access_screen.dart';
 import '../../features/notifications/presentation/notification_centre_screen.dart';
@@ -124,7 +126,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/access', builder: (_, __) => const LicenceAccessScreen()),
           GoRoute(path: '/signals', builder: (context, state) => const StagingSignalsScreen()),
+          GoRoute(path: '/astro', builder: (_, __) => const AstroScreen()),
           GoRoute(path: '/ea', builder: (_, __) => const EADashboardScreen()),
+          GoRoute(path: '/ea/cloud-mt5', builder: (_, __) => const Mt5CloudAccountsScreen()),
           GoRoute(path: '/ea/trading', builder: (_, __) => const EAControlScreen()),
           GoRoute(
             path: '/licences',
@@ -171,7 +175,7 @@ String? safeReturnPath(String? raw) {
 /// `test/core/routing/app_router_test.dart`.
 Permission? permissionForPath(String path) {
   if (path.startsWith('/scanner')) return Permission.scannerAccess;
-  if (path.startsWith('/signals')) return Permission.signalsAccess;
+  if (path.startsWith('/signals') || path == '/astro') return Permission.signalsAccess;
   if (path.startsWith('/ea')) return Permission.eaAccess;
   if (path.startsWith('/licences')) return Permission.licenceAdmin;
   return null;

@@ -79,19 +79,14 @@ class _AstroScreenState extends ConsumerState<AstroScreen> {
   @override
   Widget build(BuildContext context) {
     final canControl = ref.watch(hasPermissionProvider(Permission.eaControl));
+    final canAccessEa = ref.watch(hasPermissionProvider(Permission.eaAccess));
     return Scaffold(
       appBar: AppBar(title: const Text('ASTRO'), actions: [
-        IconButton(
-          tooltip: 'Cloud MT5 accounts',
-          icon: const Icon(Icons.cloud_outlined),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const Mt5CloudAccountsScreen()),
-          ),
-        ),
         IconButton(onPressed: _refresh, tooltip: 'Refresh', icon: const Icon(Icons.refresh)),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ref.watch(_accounts).when(
+        if (canAccessEa) const Mt5CloudAccountsLink(),
+        if (canAccessEa) ref.watch(_accounts).when(
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => const Text('Account telemetry unavailable'),
           data: (accounts) {

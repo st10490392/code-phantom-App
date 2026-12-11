@@ -10,6 +10,7 @@ import '../../../core/widgets/widgets.dart';
 import '../domain/ea_account.dart';
 import '../domain/ea_enums.dart';
 import 'ea_providers.dart';
+import 'mt5_cloud_accounts_screen.dart';
 import 'risk_controls_sheet.dart';
 
 /// System-control interface, not a "flashy retail trading" screen — visual
@@ -33,7 +34,13 @@ class EADashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: accountAsync.when(
+      body: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Mt5CloudAccountsLink(),
+          ),
+          Expanded(child: accountAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(message: 'Could not load EA account.\n$e'),
         data: (account) => account == null
@@ -71,6 +78,8 @@ class EADashboardScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+          ),),
+        ],
       ),
     );
   }

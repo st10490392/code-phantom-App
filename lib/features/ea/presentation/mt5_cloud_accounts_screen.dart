@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../data/mt5_cloud_accounts.dart';
@@ -12,6 +13,20 @@ final mt5CloudServiceProvider = Provider(
 final _accounts = FutureProvider.autoDispose(
   (ref) => ref.watch(mt5CloudServiceProvider).fetchAccounts(),
 );
+
+class Mt5CloudAccountsLink extends StatelessWidget {
+  const Mt5CloudAccountsLink({super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.cloud_outlined),
+      title: const Text('Cloud MT5 (Auto-Trade)'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push('/ea/cloud-mt5'),
+    ),
+  );
+}
 
 class Mt5CloudAccountsScreen extends ConsumerStatefulWidget {
   const Mt5CloudAccountsScreen({super.key});

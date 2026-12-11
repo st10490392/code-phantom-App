@@ -42,6 +42,13 @@ const List<NavDestination> primaryNavDestinations = [
     permission: Permission.signalsAccess,
   ),
   NavDestination(
+    path: '/astro',
+    label: 'ASTRO',
+    icon: Icons.auto_awesome_outlined,
+    selectedIcon: Icons.auto_awesome,
+    permission: Permission.signalsAccess,
+  ),
+  NavDestination(
     path: '/ea',
     label: 'EA',
     icon: Icons.memory_outlined,

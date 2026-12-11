@@ -11,6 +11,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../ea/presentation/ea_providers.dart';
 import '../../ea/domain/ea_enums.dart';
+import '../../ea/presentation/mt5_cloud_accounts_screen.dart';
 import '../../notifications/presentation/notifications_providers.dart';
 import '../../scanner/domain/scanner_enums.dart';
 import '../../scanner/presentation/scanner_providers.dart';
@@ -53,6 +54,16 @@ class DashboardScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _Header(name: user?.displayName ?? 'there'),
+          if (hasSignalsAccess)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: const Text('ASTRO'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/astro'),
+              ),
+            ),
+          if (hasEaAccess) const Mt5CloudAccountsLink(),
           const SizedBox(height: AppSpacing.xl),
           if (hasScannerAccess) ...[
             Text('Scanner', style: Theme.of(context).textTheme.titleMedium),
